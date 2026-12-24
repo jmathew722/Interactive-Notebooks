@@ -21,3 +21,8 @@ button:focus-visible,input:focus-visible,a:focus-visible,canvas.view:focus-visib
 .shelf{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:11px 17px;border-radius:22px;background:var(--bar);backdrop-filter:blur(14px);color:inherit;font-size:16px;line-height:1.2;text-decoration:none}
 @media(max-width:560px){.say{font-size:15px;padding:0 4px}.bar button{width:38px;height:42px}.dots{display:none}.bar .opt{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.panel canvas{width:100%;border-radius:6px;display:block;margin:10px 0 4px}.panel .cap{font-style:italic;color:var(--soft);font-size:15px}.panel .eq{font-size:19px}.panel .note{padding:10px 14px;border-radius:8px;background:rgba(180,140,60,.16);margin:0 0 12px}.panel ol,.panel ul{padding-left:22px;margin:0 0 12px}.panel li{margin:0 0 5px}
+.panel table.grid{font-size:15px;margin:0 0 14px}.panel table.grid th{text-align:left;border-bottom:2px solid var(--ink);padding:4px 6px 4px 0}.panel table.grid td{padding:4px 6px 4px 0;text-align:left;vertical-align:top}
+
+.panel canvas.eq{max-width:100%;border-radius:0;margin:12px 0 4px 8px}.panel .wide{overflow-x:auto}.panel h2{padding-right:44px}.panel h3{margin:18px 0 6px}
+.panel sub,.panel sup{font-size:.7em;line-height:0}

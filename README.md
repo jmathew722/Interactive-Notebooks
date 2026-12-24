@@ -11,6 +11,7 @@ has a guided tour, a prediction, a challenge and working physics. Each book ends
 | [Why Things Move](outputs/examples/02-dynamics/) | Dynamics | 7 |
 | [How Water Moves](outputs/examples/03-fluids/) | Fluids | 8 |
 | [Where the Joules Go](outputs/examples/04-energy/) | Energy | 7 |
+| [AME 20216 Lab I](ame-20216-lab-1/) | Fall 2026 lab manuals, with simulated expected results | 11 labs and the in-lab exam |
 
 Each notebook is also a single `.html` file in its folder that works offline once downloaded.
 
@@ -19,7 +20,7 @@ Each notebook is also a single `.html` file in its folder that works offline onc
 | Folder | Holds |
 |---|---|
 | `outputs/examples/` | The four finished example notebooks, one folder each |
-| `examples/`, `ame-20216-lab-1/` | The two pages the start page links to. The AME 20216 lab notebook is coming |
+| `examples/`, `ame-20216-lab-1/` | The two pages the start page links to: the list of examples, and the AME 20216 lab notebook itself |
 | `index.html`, `sw.js`, `assets/` | The website's start page, its offline copy, styles and pictures |
 | `src/books/` | The lessons and the physics |
 | `src/engine/` | The shared engine that draws and runs every book |
@@ -32,7 +33,7 @@ Each notebook is also a single `.html` file in its folder that works offline onc
     npm test             # physics tests
     npm run build        # writes dist/
     npm run check        # plays every lesson in Chrome
-    npm run release      # builds, then updates outputs/examples/
+    npm run release      # builds, then updates outputs/examples/ and ame-20216-lab-1/
 
 `npm run check` expects Chrome at `/usr/bin/google-chrome`. To use another path, change `executablePath` in `tests/interact.mjs`.
 

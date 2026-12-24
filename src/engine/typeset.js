@@ -1,11 +1,13 @@
 // Sets the notebook's pages in type on canvases, and remembers where every tappable thing was printed.
+import { set as setMath } from './math.js';
 export const PW = 1400, PH = 1820;
+export const SHARP = 1.5; // canvas pixels per page unit
 const INK = '#1c2436', SOFT = '#55565e', RED = '#a83a24', RULE = '#cfc7b6';
 const S = '"Source Serif 4", Georgia, serif';
 
 export function newPage() {
-  const c = document.createElement('canvas'); c.width = PW; c.height = PH;
-  const x = c.getContext('2d'); x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, PW, PH);
+  const c = document.createElement('canvas'); c.width = PW * SHARP; c.height = PH * SHARP;
+  const x = c.getContext('2d'); x.scale(SHARP, SHARP); x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, PW, PH);
   let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(120,105,80,${r() * 0.05})`; x.fillRect(r() * PW, r() * PH, 1 + r() * 3, 1); }
   return { c, x, hits: [] };
@@ -13,16 +15,7 @@ export function newPage() {
 const font = (size, { it, w = 400 } = {}) => `${it ? 'italic ' : ''}${w} ${size}px ${S}`;
 
 /** Inline maths: E_k, v^2, x_{max}. Letters in italics, everything else upright. */
-export function maths(x, str, X, Y, size, color = INK, measure = false) {
-  let cx = X, i = 0; x.fillStyle = color; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  const put = (t, sz, dy) => { for (const part of t.match(/[A-Za-zα-ωΑ-Ω]+|[^A-Za-zα-ωΑ-Ω]+/g) ?? []) { x.font = font(sz, { it: /^[A-Za-zα-ω]/.test(part) }); if (!measure) x.fillText(part, cx, Y + dy); cx += x.measureText(part).width + sz * 0.015; } };
-  while (i < str.length) {
-    const ch = str[i];
-    if (ch === '_' || ch === '^') { let t; if (str[i + 1] === '{') { const e = str.indexOf('}', i); t = str.slice(i + 2, e); i = e + 1; } else { t = str[i + 1]; i += 2; } put(t, size * 0.62, ch === '_' ? size * 0.2 : -size * 0.36); }
-    else { let j = i; while (j < str.length && str[j] !== '_' && str[j] !== '^') j++; put(str.slice(i, j), size, 0); i = j; }
-  }
-  return cx - X;
-}
+export function maths(x, str, X, Y, size, color = INK, measure = false) { x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const m = setMath(x, str, size); if (!measure) { x.fillStyle = color; m.draw(X, Y); } return m.w; }
 export function wrap(x, text, w) {
   const out = []; let line = '';
   for (const word of text.split(' ')) { const t = line ? line + ' ' + word : word; if (x.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; }
@@ -33,7 +26,7 @@ function para(p, text, X, Y, w, size, o = {}) {
   for (const l of wrap(x, text, w)) { x.fillText(l, X, Y); Y += size * (o.lead ?? 1.38); }
   return Y;
 }
-function kicker(p, t, X, Y, align = 'left') { const { x } = p; x.font = `700 25px ${S}`; x.fillStyle = RED; x.letterSpacing = '5px'; x.textAlign = align; x.fillText(t.toUpperCase(), X, Y); x.letterSpacing = '0px'; x.textAlign = 'left'; }
+export function kicker(p, t, X, Y, align = 'left') { const { x } = p; x.font = `700 25px ${S}`; x.fillStyle = RED; x.letterSpacing = '5px'; x.textAlign = align; x.fillText(t.toUpperCase(), X, Y); x.letterSpacing = '0px'; x.textAlign = 'left'; }
 function folio(p, n, right) { const { x } = p; x.font = font(28); x.fillStyle = SOFT; x.textAlign = right ? 'right' : 'left'; x.fillText(String(n), right ? PW - 90 : 90, PH - 62); x.textAlign = 'left'; }
 function box(x, X, Y, s, ticked) {
   x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.moveTo(X, Y + 1); x.lineTo(X + s, Y - 1); x.lineTo(X + s - 1, Y + s); x.lineTo(X + 1, Y + s - 1); x.closePath(); x.stroke();
@@ -51,12 +44,12 @@ export function lessonLeft(L, n, st) {
 }
 function leftAt(L, n, st, f) {
   const p = newPage(), { x } = p, M = 150, W = PW - 300;
-  kicker(p, `Lesson ${n}`, M, 140);
+  kicker(p, L.kicker ?? `Lesson ${n}`, M, 140);
   x.font = font(88, { it: true, w: 560 }); while (x.measureText(L.title).width > W + 60) x.font = font(parseInt(x.font.match(/(\d+)px/)[1]) - 2, { it: true, w: 560 });
   x.fillStyle = INK; x.fillText(L.title, M - 4, 236);
   let y = 236 + 70 * f; for (const t of L.body) y = para(p, t, M, y, W, 43 * f, { lead: 1.33 }) + 10 * f;
   y -= 6 * f; x.strokeStyle = RULE; x.lineWidth = 2; const eqH = 150 * f; x.fillStyle = 'rgba(214,202,172,.18)'; x.fillRect(M - 10, y, W + 20, eqH); x.strokeRect(M - 10, y, W + 20, eqH);
-  maths(x, L.eq.tex, M + 28, y + 80 * f, 62 * f); { let q = 29 * f; x.font = font(q, { it: true }); while (x.measureText(L.eq.say).width > W - 40) x.font = font((q -= 1), { it: true }); x.fillStyle = SOFT; x.fillText(L.eq.say, M + 30, y + 128 * f); } y += eqH + 54 * f;
+  { let q = 62 * f; while (setMath(x, L.eq.tex, q).w > W - 40) q -= 1; maths(x, L.eq.tex, M + 28, y + 80 * f, q); } { let q = 29 * f; x.font = font(q, { it: true }); while (x.measureText(L.eq.say).width > W - 40) x.font = font((q -= 1), { it: true }); x.fillStyle = SOFT; x.fillText(L.eq.say, M + 30, y + 128 * f); } y += eqH + 54 * f;
   kicker(p, 'Words', M, y); y += 45 * f;
   for (const [t, d] of L.words) { x.font = font(36 * f, { w: 700 }); x.fillStyle = INK; x.fillText(t, M, y); const tw = x.measureText(t).width + 14; x.font = font(36 * f); const ls = wrap(x, d, W - tw); x.fillText(ls[0], M + tw, y); y += 45 * f; if (ls.length > 1) for (const l of wrap(x, d.slice(ls[0].length + 1), W - 40)) { x.fillText(l, M + 40, y); y += 45 * f; } }
   y += 22 * f; kicker(p, 'Predict', M, y); y += 54 * f; y = para(p, L.predict.q, M, y, W, 42 * f, { w: 600, lead: 1.25 }) + 8 * f;
@@ -82,7 +75,7 @@ export function flapFront(picked) {
 export function lessonRight(L, n, vals) {
   const p = newPage(), { x } = p;
   x.font = font(26); x.fillStyle = SOFT; x.textAlign = 'right'; x.fillText(L.title, PW - 90, 84); x.textAlign = 'left'; x.strokeStyle = RULE; x.lineWidth = 2; x.beginPath(); x.moveTo(90, 104); x.lineTo(PW - 90, 104); x.stroke();
-  let y = (L.controls?.length ?? 0) > 2 ? 1392 : 1470; x.font = font(32, { it: true }); x.fillStyle = SOFT; x.fillText(`Fig. ${n}  ${L.caption}`, 110, y); y += 56;
+  let y = (L.controls?.length ?? 0) > 2 ? 1392 : 1470; x.font = font(32, { it: true }); x.fillStyle = SOFT; x.fillText((L.figNo ? L.figNo + '  ' : `Fig. ${n}  `) + L.caption, 110, y); y += 56;
   y = para(p, L.instruct, 110, y, PW - 220, 43, { it: true, w: 560 }) + 16;
   const cs = L.controls ?? [], cw = (PW - 220) / Math.max(1, Math.min(cs.length, 2));
   let from = 0; cs.forEach((c, i) => {
@@ -103,6 +96,7 @@ export function titlePage(B) {
 export function contents(B, state) {
   const p = newPage(), { x } = p; x.font = font(92, { it: true, w: 560 }); x.fillStyle = INK; x.fillText('Contents', 150, 250); let y = 380;
   const row = (n, t, pg, spread, done) => { x.font = font(30, { w: 700 }); x.fillStyle = RED; x.fillText(n, 150, y); x.font = font(48); x.fillStyle = INK; x.fillText(t, 215, y); const a = 235 + x.measureText(t).width; x.font = font(40); x.textAlign = 'right'; x.fillText(pg, 1180, y); x.textAlign = 'left'; x.fillStyle = RULE; for (let q = a; q < 1100; q += 16) x.fillRect(q, y - 4, 4, 4); if (done) stamp(x, 1255, y - 16, 34, '✓'); p.hits.push({ x: 130, y: y - 58, w: 1140, h: 82, act: 'goto', i: spread }); y += 88; };
+  if (B.chapters) { const step = 86; B.chapters.forEach((c) => { x.font = font(33, { w: 700 }); x.fillStyle = RED; x.fillText(c.code, c.code.length > 3 ? 140 : 150, y); x.font = font(45); x.fillStyle = INK; x.fillText(c.title, 262, y); const a = 280 + x.measureText(c.title).width; x.font = font(38); x.textAlign = 'right'; x.fillText(String(c.at * 2 + 2), 1180, y); x.textAlign = 'left'; x.fillStyle = RULE; for (let q = a; q < 1100; q += 16) x.fillRect(q, y - 4, 4, 4); if (state[c.id]?.stamp) stamp(x, 1255, y - 14, 33, '✓'); p.hits.push({ x: 130, y: y - 56, w: 1140, h: step - 4, act: 'goto', i: c.at }); y += step; }); y += 20; const N = B.lessons.length; for (const [t, i] of [['Quiz', N + 1], ['Sources', N + 2]]) { x.font = font(45); x.fillStyle = INK; x.fillText(t, 250, y); x.font = font(38); x.textAlign = 'right'; x.fillText(String(i * 2 + 2), 1180, y); x.textAlign = 'left'; p.hits.push({ x: 130, y: y - 56, w: 1140, h: 80, act: 'goto', i }); y += step; } folio(p, 3, true); return p; }
   B.lessons.forEach((l, i) => row(String(i + 1), l.title, String(i * 2 + 4), i + 1, state[l.id]?.stamp)); y += 26; const N = B.lessons.length; row('', 'Quiz', String(N * 2 + 4), N + 1); row('', 'Sources', String(N * 2 + 6), N + 2);
   y = Math.max(y + 60, 1380); kicker(p, B.legendTitle ?? 'The jars', 150, y); y += 66;
   B.legend.forEach(([name, col], i) => { const X = 150 + (i % 4) * 290, Y = y + Math.floor(i / 4) * 84; x.fillStyle = col; x.fillRect(X, Y - 36, 46, 46); x.strokeStyle = INK; x.lineWidth = 2.5; x.strokeRect(X, Y - 36, 46, 46); x.font = font(32); x.fillStyle = INK; x.fillText(name, X + 60, Y); });

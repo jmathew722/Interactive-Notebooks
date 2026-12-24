@@ -36,6 +36,13 @@ Give Claude a topic, this repository and the instruction "follow docs/workflow.m
 `{ update(dt), set(id, value), reset(), endTour(), won(), readings() }`. The stage is about 8.6 wide, 2.6 deep and
 6.5 tall, standing on y = 0. `won()` returns true when the challenge is met; it only counts after the reader has touched something.
 
+## Report pages
+
+The AME 20216 lab notebook (`src/books/ame.js`, chapters in `src/books/ame/`) adds flat report pages to the drawn lessons. A lesson with
+`pages` holds two lists of blocks: headings, paragraphs, steps, tables, equations, figures, plots and sliders. `src/engine/report.js`
+draws them on the page and in the text view. Plots of expected results are marked as simulated. `npm run release` writes it to
+`ame-20216-lab-1/index.html`.
+
 ## Rules that keep it honest
 
 - One physics state drives both the drawing and the numbers.
