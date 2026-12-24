@@ -45,6 +45,7 @@ export async function openNotebook(B) {
   const bSound = btn('Sound', I.mute, () => { setSound(!soundOn()); bSound.icon(soundOn() ? I.sound : I.mute); bSound.setAttribute('aria-pressed', soundOn()); sfx.tick(); }, 'opt'), bNight = btn('Evening light', I.night, () => { mem.night = !mem.night; save(); light(); }, 'opt');
   const toast = el('div', { className: 'toast' }); toast.setAttribute('role', 'status'); const panel = el('aside', { className: 'panel' }); panel.setAttribute('aria-label', 'Text view');
   document.body.append(panel, toast, el('nav', { className: 'bar' }, bMenu, bPrev, bPlay, say, dots, bNext, el('span', { className: 'sep' }), bView, bText, bSound, bNight));
+  if (location.hostname.endsWith('.github.io')) document.body.append(el('a', { className: 'shelf', href: '../../../' }, 'All notebooks')); // only on the website
   let tt; const flash = (m) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 3200); };
   function light() { const n = !!mem.night; document.documentElement.classList.toggle('night', n); hemi.intensity = n ? 0.6 : 1.35; hemi.color.set(n ? '#9fb0dc' : '#f6f8ff'); sun.intensity = n ? 0.45 : 1.62; fill.intensity = n ? 0.7 : 0.75; fill.color.set(n ? '#ffd9a8' : '#ffffff'); lamp.intensity = n ? 62 : 0; scene.background = new THREE.Color(n ? '#1b1a20' : '#cfc2ab'); scene.fog = new THREE.Fog(scene.background, 42, 78); bNight.setAttribute('aria-pressed', n); }
   light();
@@ -59,6 +60,7 @@ export async function openNotebook(B) {
     view = v; bView.setAttribute('aria-pressed', v === 'text'); const a = asp();
     if (!L) aim(v === 'text' && a > 1 ? { at: V(0, 0.6, 0.3), az: 0, el: 1.2, r: 27 } : a < 1 ? { at: V(5, 0.6, 0.6), az: 0, el: 1.15, r: 21 / a * 0.95 } : { at: V(0, 0.6, 1), az: 0, el: 0.95, r: 31 * Math.max(1, 1.45 / a) }, speed);
     else if (v === 'text') aim({ at: V(a < 1 ? -5 : -3.6, 0.6, a < 1 ? 0.6 : 1.1), az: 0, el: 1.32, r: a < 1 ? Math.max(20 / a, 28) : 28.5 }, speed);
+    else if (innerHeight < 480 && a > 1) aim({ at: V(4.2, 1.55, 1.2), az: 0.03, el: 0.52, r: 22 }, speed); // a phone on its side: keep the page's controls above the toolbar
     else aim({ at: V(a < 1 ? 5 : 3.9, 2.5, 0.8), az: 0.03, el: 0.48, r: 19.4 * (a < 1 ? 0.98 / a : Math.max(1, 1.5 / a)) }, speed);
   }
 
@@ -105,7 +107,13 @@ export async function openNotebook(B) {
   // ---------- hands
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let down = null; const ptrs = new Map();
   const cast = (e) => { nd.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(nd, cam); };
+  /** What is at this point. A fingertip is wide, so a touch that lands on nothing also looks just around itself. */
   function under(e) {
+    const hit = at2(e); if (e.pointerType !== 'touch' || hit?.h) return hit;
+    for (const [x, y] of [[0, -13], [0, 13], [-13, 0], [13, 0]]) { const near = at2({ clientX: e.clientX + x, clientY: e.clientY + y }); if (near?.h) { cast(e); return near; } }
+    cast(e); return hit;
+  }
+  function at2(e) {
     cast(e);
     if (st && fig && st.u.rise.value > 0.9) { const ms = []; for (const h of st.handles) h.obj.traverse((o) => { if (o.isMesh && !o.isLineSegments2 && !(o.material.isShaderMaterial)) ms.push(o); }); const q = ray.intersectObjects(ms, false)[0]; if (q) return { kind: 'handle', h: q.object.userData.handle, p: q.point }; }
     if (book.turning) return null; const q = ray.intersectObjects([book.left, book.right, ...(book.flap.visible ? [book.flap] : [])], false)[0]; if (!q) return null;

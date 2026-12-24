@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interactive Notebooks</title>
+<meta name="description" content="Four physics books you can play with. Drag, press and measure the drawings.">
+<meta name="theme-color" content="#cdbf9f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notebooks">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<style>
+@font-face{font-family:"Source Serif 4";src:url(assets/source-serif-4-latin-opsz-normal.woff2);font-weight:200 900;font-display:swap}
+@font-face{font-family:"Source Serif 4";src:url(assets/source-serif-4-latin-opsz-italic.woff2);font-weight:200 900;font-style:italic;font-display:swap}
+:root{--ink:#1c2436;--soft:#4f4a45;--desk:#cdbf9f;--paper:#fbf7ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.5 "Source Serif 4",Georgia,serif;padding:max(28px,env(safe-area-inset-top)) 20px max(36px,env(safe-area-inset-bottom))}
+main{max-width:980px;margin:0 auto}
+h1{font-size:clamp(38px,9vw,64px);font-style:italic;font-weight:560;line-height:1.05;margin:8px 0 10px;text-wrap:balance}
+.lead{margin:0 0 28px;max-width:34em}
+.books{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.book{display:block;color:inherit;text-decoration:none;background:var(--paper);border-left:14px solid var(--cover);border-radius:4px 10px 10px 4px;overflow:hidden;box-shadow:0 8px 22px rgba(50,36,16,.24);transition:transform .2s}
+.book:hover{transform:translateY(-3px)}
+.book:focus-visible,a:focus-visible{outline:3px solid #a83a24;outline-offset:3px}
+.book img{display:block;width:100%;height:auto}
+.book div{padding:14px 18px 18px}
+.book h2{margin:0 0 2px;font-size:26px;font-style:italic;font-weight:600;line-height:1.2}
+.book p{margin:0;color:var(--soft)}
+footer{margin-top:34px;max-width:38em}
+footer h2{font-size:20px;margin:0 0 4px}
+footer p{margin:0 0 14px}
+footer a{color:inherit}
+@media(prefers-reduced-motion:reduce){.book{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Interactive Notebooks</h1>
+<p class="lead">Physics books you can play with. Open one, then drag, press and measure what stands up off the page.</p>
+<nav class="books" aria-label="Notebooks">
+<a class="book" style="--cover:#b9812a" href="outputs/examples/01-kinematics/how-things-move.html"><img src="assets/kinematics.jpg" alt="A spring cannon, a basket and the dotted path of a ball" width="960" height="521"><div><h2>How Things Move</h2><p>Kinematics, 7 lessons</p></div></a>
+<a class="book" style="--cover:#a5382c" href="outputs/examples/02-dynamics/why-things-move.html"><img src="assets/dynamics.jpg" alt="A ramp leading into a loop, with jars of energy beside it" width="960" height="521"><div><h2>Why Things Move</h2><p>Forces and momentum, 7 lessons</p></div></a>
+<a class="book" style="--cover:#1f5a68" href="outputs/examples/03-fluids/how-water-moves.html"><img src="assets/fluids.jpg" alt="A tank with a jet of water leaving a hole in its side" width="960" height="521"><div><h2>How Water Moves</h2><p>Fluids, 8 lessons</p></div></a>
+<a class="book" style="--cover:#a8402c" href="outputs/examples/04-energy/where-the-joules-go.html"><img src="assets/energy.jpg" alt="A ball on a curved track, with jars showing its energy" width="960" height="521"><div><h2>Where the Joules Go</h2><p>Energy, 7 lessons</p></div></a>
+</nav>
+<footer>
+<h2>Keep them on your phone</h2>
+<p>On iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open Chrome’s menu, then tap Add to Home screen. After the first visit the notebooks also open without a connection.</p>
+<p>The look and teaching pattern are inspired by <a href="https://iamtechartist.com/every-joule/">Every Joule</a> by Techartist. The code, drawings and text here are original. <a href="https://github.com/jmathew722/Interactive-Notebooks">Source on GitHub</a></p>
+</footer>
+</main>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>

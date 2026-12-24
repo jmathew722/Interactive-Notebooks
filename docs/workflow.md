@@ -10,7 +10,8 @@ Give Claude a topic, this repository and the instruction "follow docs/workflow.m
 6. **Write the tour.** Three or four camera stops, one sentence each.
 7. **Build and look.** Capture every lesson and tour stop, then fix what reads badly.
 8. **Play it.** A scripted mouse must be able to meet every challenge.
-9. **Release it.** Add its folder and title to `release.mjs`, then run `npm run release`.
+9. **Release it.** Add its folder and title to `release.mjs`, then run `npm run release`. Add a card to `index.html` and
+   the file to the list in `sw.js`.
 
 ## Add a notebook
 

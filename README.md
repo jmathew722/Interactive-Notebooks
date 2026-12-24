@@ -3,6 +3,8 @@
 Physics books you can play with. Ink drawings stand up off the page, and you drag, press and measure them. Each lesson
 has a guided tour, a prediction, a challenge and working physics. Each book ends with a quiz and its sources.
 
+**Play them on a phone or computer: https://jmathew722.github.io/Interactive-Notebooks/**
+
 | Notebook | Topic | Lessons |
 |---|---|---|
 | [How Things Move](outputs/examples/01-kinematics/) | Kinematics | 7 |
@@ -10,13 +12,14 @@ has a guided tour, a prediction, a challenge and working physics. Each book ends
 | [How Water Moves](outputs/examples/03-fluids/) | Fluids | 8 |
 | [Where the Joules Go](outputs/examples/04-energy/) | Energy | 7 |
 
-To read one, open its folder, download the `.html` file and open it in a browser. GitHub shows the code of an HTML file, not the page.
+Each notebook is also a single `.html` file in its folder that works offline once downloaded.
 
 ## What is where
 
 | Folder | Holds |
 |---|---|
 | `outputs/examples/` | The four finished example notebooks, one folder each |
+| `index.html`, `sw.js`, `assets/` | The website's start page, its offline copy and its pictures |
 | `src/books/` | The lessons and the physics |
 | `src/engine/` | The shared engine that draws and runs every book |
 | `tests/` | Physics tests, scripted play and screenshot tools |
