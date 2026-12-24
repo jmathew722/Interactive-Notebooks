@@ -39,12 +39,12 @@ Give Claude a topic, this repository and the instruction "follow docs/workflow.m
 ## Report pages
 
 The AME 20216 lab notebook (`src/books/ame.js`, chapters in `src/books/ame/`) adds flat report pages to the drawn lessons. A lesson with
-The first lesson of each chapter is its lab page (`src/books/ame/covers.js`), the second is the animation. Equations are LaTeX, set by MathJax in
-`src/engine/math.js`: `eq` and `eq2` blocks for displayed ones, `$...$` inside text.
-
 `pages` holds two lists of blocks: headings, paragraphs, steps, tables, equations, figures, plots and sliders. `src/engine/report.js`
 draws them on the page and in the text view. Plots of expected results are marked as simulated. `npm run release` writes it to
 `ame-20216-lab-1/index.html`.
+
+The first lesson of each chapter is its lab page (`src/books/ame/covers.js`), the second is the animation. Equations are LaTeX, set by MathJax in
+`src/engine/math.js`: `eq` and `eq2` blocks for displayed ones, `$...$` inside text.
 
 ## Rules that keep it honest
 
