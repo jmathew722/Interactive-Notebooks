@@ -11,9 +11,9 @@ const plane = { h: 430, draw(P) {
 export const lessons = (open) => [open, { id: 'a1-r1', title: 'Part I: Galileo’s inclined plane', pages: [[
   ['p', 'Roll a ball down a ramp. Time how long it takes to cover a distance $x$, for five distances. Then use the shape of the curve to work out $g$.'],
   ['fig', { ...plane, cap: '**Manual Fig. 1.** The ramp. The ball starts a timer at photogate A and stops it at photogate B, a distance $x$ away.' }],
-  ['eq', 'x(t) = \\frac{1}{2} (\\frac{5}{7} g sin θ) t^2 + v_0 t + x_0', '(1)', '$v_0$ is the speed and $x_0$ the position at t = 0'],
+  ['eq', 'x(t) = \\frac{1}{2}\\left(\\frac{5}{7}\\,g\\sin\\theta\\right)t^{2} + v_0\\,t + x_0', '(1)', '$v_0$ is the speed and $x_0$ the position at $t = 0$'],
   ['note', 'why', 'A block sliding without friction would have acceleration $g sin θ$. A solid ball also has to spin, and that takes 2/7 of the energy, so only 5/7 of $g sin θ$ is left to speed it up.'],
-  ['eq', 'θ = arctan (H / L)', '', 'or arcsin of H over the length of the ramp itself'],
+  ['eq', '\\theta = \\arctan\\left(\\frac{H}{L}\\right)', '', 'or the arcsine of $H$ over the length of the ramp itself'],
 ], [
   ['h', 'Condensed procedure'],
   ['steps', ['**Angle.** Measure the legs $H$ and $L$ and work out $θ$.', '**Photogate A** goes near the top of the ramp, on DIG 1. **Photogate B** goes 10 cm further down, on DIG 2. Both beams must cross the center of the ball.', '**LabQuest.** File > New. In Sensor Setup choose Photogate for DIG 1 and DIG 2. In Data Collection choose Photogate timing, Pulse mode, and end with the stop button. The gate distance you type does not matter.', '**Release.** Press play. Hold the ball just behind A, let go, and write down the Pulse Time.', '**Repeat** 5 times for each $x$, and average.', '**Move B** 10 cm further each time, up to $x$ = 50 cm.', 'Have the TA sign the notebook.']],
@@ -22,12 +22,12 @@ export const lessons = (open) => [open, { id: 'a1-r1', title: 'Part I: Galileo�
   ['ctl', [ang]],
 ]] }, { id: 'a1-r2', title: 'Results: extracting g', pages: [[
   ['p', 'Set the ramp angle and how much the readings scatter. The points are made up from equation (1) plus that scatter. The fit is a real least-squares fit, done as Matlab’s fit() would.'],
-  ['plot', { h: 690, spec: (v) => { const q = fit(v), T = Math.max(...q.pts.map((p) => p[0])) * 1.1, st = T > 2.4 ? 0.5 : T > 1 ? 0.2 : 0.1; return { x: { min: 0, max: T, step: st, label: 'average time, t (s)' }, y: { min: 0, max: 0.6, step: 0.1, label: 'distance, x (m)' }, legend: 'tl', series: [{ name: 'simulated data (mean of 5)', pts: q.pts, kind: 'dot', c: BLUE }, { name: 'quadratic fit', f: q.f, c: ORANGE }] }; }, cap: (v) => { const q = fit(v); return `**Deliverable 3.** Distance against time with a quadratic fit. Extracted g = ${r2(q.g, q.dg)} m/s² (95% interval). Ramp angle ${v.th.toFixed(1)}°.`; } }],
+  ['plot', { h: 690, spec: (v) => { const q = fit(v), T = Math.max(...q.pts.map((p) => p[0])) * 1.1, st = T > 2.4 ? 0.5 : T > 1 ? 0.2 : 0.1; return { x: { min: 0, max: T, step: st, label: 'average time, $t$ (s)' }, y: { min: 0, max: 0.6, step: 0.1, label: 'distance, $x$ (m)' }, legend: 'tl', series: [{ name: 'simulated data (mean of 5)', pts: q.pts, kind: 'dot', c: BLUE }, { name: 'quadratic fit', f: q.f, c: ORANGE }] }; }, cap: (v) => { const q = fit(v); return `**Deliverable 3.** Distance against time with a quadratic fit. Extracted $g$ = ${r2(q.g, q.dg)} m/s² (95% interval). Ramp angle ${v.th.toFixed(1)}°.`; } }],
   ['ctl', [ang, err]],
-  ['table', { head: ['Fit coefficient', 'Value', 'What it means'], w: [1.3, 1.4, 2.6], rows: (v) => { const q = fit(v); return [['$p_1$ (on $t^2$)', q.c[2].toFixed(4) + ' m/s²', '$p_1 = \\frac{5}{14} g sin θ$'], ['$p_2$ (on $t$)', q.c[1].toFixed(4) + ' m/s', '$v_0$: speed as the timer starts'], ['$p_3$', q.c[0].toFixed(4) + ' m', '$x_0$: should be close to zero']]; } }],
+  ['table', { head: ['Fit coefficient', 'Value', 'What it means'], w: [1.3, 1.4, 2.6], rows: (v) => { const q = fit(v); return [['$p_1$ (on $t^2$)', q.c[2].toFixed(4) + ' m/s²', '$p_1 = \\frac{5}{14}\\,g\\sin\\theta$'], ['$p_2$ (on $t$)', q.c[1].toFixed(4) + ' m/s', '$v_0$: speed as the timer starts'], ['$p_3$', q.c[0].toFixed(4) + ' m', '$x_0$: should be close to zero']]; } }],
 ], [
   ['h', 'From fit to g'],
-  ['eq', 'g = \\frac{14 p_1}{5 sin θ}    δg = \\frac{14 δp_1}{5 sin θ}', '', 'δp₁ is half the width of the 95% confidence interval'],
+  ['eq2', ['g = \\frac{14\\,p_1}{5\\sin\\theta}'], ['\\delta g = \\frac{14\\,\\delta p_1}{5\\sin\\theta}'], '$\\delta p_1$ is half the width of the 95% confidence interval'],
   ['p', 'Round the uncertainty to two significant digits, then round $g$ to the same decimal place. Put the result in the caption of the plot. Include the point (0, 0).'],
   ['note', 'expect', 'A clean parabola and a value near 9.81 m/s². Values a little low are common. The usual causes are a real starting speed at gate A, a small angle error, rolling losses, and the rail itself: if the ball rides in a slot, it turns about a smaller radius and spins faster, so less than 5/7 is left.'],
   ['table', { cap: '**How an angle error moves g**, at the angle set on the left.', head: ['Angle read wrong by', 'Change in g'], rows: (v) => [0.1, 0.25, 0.5].map((d) => [`${d}°`, `about ${(100 * (Math.sin((v.th + d) * D2R) / Math.sin(v.th * D2R) - 1)).toFixed(1)}%`]) }],

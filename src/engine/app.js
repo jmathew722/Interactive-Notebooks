@@ -6,7 +6,8 @@ import { makeBook, W, H } from './book.js';
 import * as T from './typeset.js';
 import { sfx, setSound, soundOn } from './sound.js';
 import { reportPage, reportHTML, moves } from './report.js';
-import { plain } from './math.js';
+import { svg } from './math.js';
+import { html } from './rich.js';
 import css from './style.css';
 import serif from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2';
 import serifI from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-italic.woff2';
@@ -46,12 +47,12 @@ export async function openNotebook(B) {
   // ---------- controls
   const btn = (name, d, f, cls = '') => { const b = el('button', { title: name, className: cls, onclick: f }, icon(d)); b.setAttribute('aria-label', name); b.icon = (q) => b.replaceChildren(icon(q)); return b; };
   const say = el('div', { className: 'say' }); say.setAttribute('aria-live', 'polite'); const dots = el('div', { className: 'dots' });
-  const bMenu = btn('Contents', I.menu, () => go(0)), bPrev = btn('Previous page', I.prev, () => step1(-1)), bPlay = btn('Play the tour', I.play, () => (tour ? stopTour() : startTour())), bNext = btn('Next page', I.next, () => step1(1));
+  const bMenu = btn('Contents', I.menu, () => go(0)), bPrev = btn('Previous page', I.prev, () => step1(-1)), bPlay = btn('Play the tour', I.play, () => (L?.cover ? go(at + 1) : tour ? stopTour() : startTour())), bNext = btn('Next page', I.next, () => step1(1));
   const bView = btn('Read the page', I.view, () => { stopTour(); if (L?.pages) { if (!zoomed) { half = 0; zoomed = true; } else if (!half) half = 1; else { zoomed = false; half = 0; } setView('scene', 4); } else setView(view === 'text' ? 'scene' : 'text'); }), bText = btn('Text view and controls', I.text, () => panelOpen(!panel.classList.contains('on')));
   const bSound = btn('Sound', I.mute, () => { setSound(!soundOn()); bSound.icon(soundOn() ? I.sound : I.mute); bSound.setAttribute('aria-pressed', soundOn()); sfx.tick(); }, 'opt'), bNight = btn('Evening light', I.night, () => { mem.night = !mem.night; save(); light(); }, 'opt');
   const toast = el('div', { className: 'toast' }); toast.setAttribute('role', 'status'); const panel = el('aside', { className: 'panel' }); panel.setAttribute('aria-label', 'Text view');
   document.body.append(panel, toast, el('nav', { className: 'bar' }, bMenu, bPrev, bPlay, say, dots, bNext, el('span', { className: 'sep' }), bView, bText, bSound, bNight));
-  if (location.hostname.endsWith('.github.io')) document.body.append(el('a', { className: 'shelf', href: '../../../examples/' }, 'Examples')); // only on the website
+  if (location.hostname.endsWith('.github.io')) document.body.append(el('a', { className: 'shelf', href: B.shelf?.href ?? '../../../examples/' }, B.shelf?.name ?? 'Examples')); // only on the website
   let tt; const flash = (m) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 3200); };
   function light() { const n = !!mem.night; document.documentElement.classList.toggle('night', n); hemi.intensity = n ? 0.6 : 1.35; hemi.color.set(n ? '#9fb0dc' : '#f6f8ff'); sun.intensity = n ? 0.45 : 1.62; fill.intensity = n ? 0.7 : 0.75; fill.color.set(n ? '#ffd9a8' : '#ffffff'); lamp.intensity = n ? 62 : 0; scene.background = new THREE.Color(n ? '#1b1a20' : '#cfc2ab'); scene.fog = new THREE.Fog(scene.background, 42, 78); bNight.setAttribute('aria-pressed', n); }
   light();
@@ -93,7 +94,7 @@ export async function openNotebook(B) {
     if (L) { mem.last = n; save(); }
     title(); const l = pageL(), r = pageR(); view = 'scene'; setView('scene', 2.2); C.r += 0;
     if (first || calm) book.set(l, r); else { sfx.page(); await book.turn(dir, l, r); }
-    flapState(false); bPrev.disabled = n === 0; bNext.disabled = n === last; bPlay.disabled = !L?.build; bView.disabled = false; fillPanel();
+    flapState(false); bPrev.disabled = n === 0; bNext.disabled = n === last; bPlay.disabled = !L?.build && !L?.cover; bPlay.title = L?.cover ? 'Start the animation' : 'Play the tour'; bPlay.setAttribute('aria-label', bPlay.title); bView.disabled = false; fillPanel();
     if (L?.build) {
       st = new Stage(n); fig = L.build(st, api, vals); scene.add(st.group); st.tick(0.0001, cam);
       const s = st; sfx.pen(); await timed(1.5, (t) => s.setDraw(t)); await timed(1.35, (t) => s.setRise(t));
@@ -110,7 +111,7 @@ export async function openNotebook(B) {
   function pick(i) { S(L.id).pick = i; save(); sfx.tick(); book.set(pageL(), null); book.lockFlap(true); fillPanel(); flash('Now try the figure, then lift the flap.'); }
   function act(h, u) {
     if (h.act === 'pick') pick(h.i); else if (h.act === 'set') { setVal(h.id, h.v); sfx.tick(); }
-    else if (h.act === 'goto') go(h.i); else if (h.act === 'quiz') { (mem.quiz ??= {})[h.i] = h.j; save(); sfx.tick(); book.set(pageL(), pageR()); fillPanel(); }
+    else if (h.act === 'goto') go(h.i); else if (h.act === 'next') go(at + 1); else if (h.act === 'quiz') { (mem.quiz ??= {})[h.i] = h.j; save(); sfx.tick(); book.set(pageL(), pageR()); fillPanel(); }
     else if (h.act === 'link') window.open(h.url, '_blank', 'noopener'); else if (h.act === 'flap') liftFlap();
   }
   function liftFlap() { if (S(L.id).pick === undefined) return flash('Tick a prediction first.'); stopTour(); sfx.flap(); if (book.toggleFlap()) setView('text'); }
@@ -149,7 +150,7 @@ export async function openNotebook(B) {
     else if (moved < 7 && u?.kind === 'paper' && L) { stopTour(); setView(u.left ? 'text' : 'scene'); } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); stopTour(); if (L?.pages && zoomed && !e.ctrlKey) { G.at.z = clamp(G.at.z + e.deltaY * FOV * C.r / innerHeight, -7, 7); pace = 12; return; } G.r = clamp(G.r * Math.exp(e.deltaY * 0.0011), 5, 60); pace = 8; }, { passive: false });
-  addEventListener('keydown', (e) => { if (e.target.closest?.('input,.panel')) { if (e.key === 'Escape') panelOpen(false); return; } if (e.key === 'ArrowRight') step1(1); else if (e.key === 'ArrowLeft') step1(-1); else if (e.key === 'Escape') { stopTour(); panelOpen(false); } else if (e.key === ' ' && e.target === canvas) { e.preventDefault(); tour ? stopTour() : startTour(); } });
+  addEventListener('keydown', (e) => { if (e.target.closest?.('input,.panel')) { if (e.key === 'Escape') panelOpen(false); return; } if (e.key === 'ArrowRight') step1(1); else if (e.key === 'ArrowLeft') step1(-1); else if (e.key === 'Escape') { stopTour(); panelOpen(false); } else if (e.key === ' ' && (e.target === canvas || e.target === document.body)) { e.preventDefault(); L?.cover ? go(at + 1) : tour ? stopTour() : startTour(); } });
 
   // ---------- text view: everything on the pages, as ordinary HTML
   let live = [], inputs = {};
@@ -157,17 +158,17 @@ export async function openNotebook(B) {
   let redo = []; function syncPanel() { if (panel.classList.contains('on')) redo.forEach((f) => f()); for (const k in inputs) inputs[k](vals[k]); }
   function fillPanel() {
     live = []; inputs = {}; const k = [el('button', { className: 'x', textContent: '×', onclick: () => panelOpen(false), ariaLabel: 'Close text view' })];
-    const h3 = (t) => k.push(el('h3', { textContent: t })), p = (t) => k.push(el('p', { textContent: t }));
+    const h3 = (t) => k.push(el('h3', { textContent: t })), p = (t) => k.push(el('p', { innerHTML: html(t) }));
     const radios = (name, legend, opts, val, f) => { const fs = el('fieldset', {}, el('legend', { textContent: legend })); const rs = opts.map((o, i) => { const r = el('input', { type: 'radio', name, checked: val === i, onchange: () => f(i) }); fs.append(el('label', {}, r, o)); return r; }); k.push(fs); return rs; };
     redo = [];
     if (L?.pages) {
-      panel.replaceChildren(k[0], el('p', { textContent: `${L.chapter.code} ${L.chapter.title}` }), el('h2', { textContent: L.title }));
+      panel.replaceChildren(k[0], el('p', { textContent: L.cover ? L.lab : `${L.chapter.code} ${L.chapter.title}` }), el('h2', { textContent: L.title }));
       const control = (c) => { if (c.type === 'choice') { const fs = el('fieldset', {}, el('legend', { textContent: c.label })), rs = c.options.map((o, i) => { const r = el('input', { type: 'radio', name: c.id, checked: vals[c.id] === i, onchange: () => setVal(c.id, i) }); fs.append(el('label', {}, r, o)); return r; }); inputs[c.id] = (v) => rs.forEach((r, i) => { r.checked = i === v; }); return fs; } const out = el('span'), r = el('input', { type: 'range', min: c.min, max: c.max, step: c.step, oninput: () => setVal(c.id, +r.value) }); inputs[c.id] = (v) => { r.value = v; out.textContent = ' ' + (c.fmt ? c.fmt(v) : v); }; inputs[c.id](vals[c.id]); return el('label', {}, c.label, out, r); };
-      for (const pg of L.pages) redo.push(...reportHTML(panel, pg, () => vals, control)); return;
+      for (const pg of L.pages) redo.push(...reportHTML(panel, pg, () => vals, control, () => go(at + 1))); return;
     }
     if (L) {
-      k.push(el('h2', { textContent: L.title })); L.body.forEach(p); p(plain(L.eq.tex) + '. ' + L.eq.say); h3('Words'); L.words.forEach(([t, d]) => k.push(el('p', {}, el('b', { textContent: t + ' ' }), d)));
-      h3('Predict'); radios('pick', L.predict.q, L.predict.options, S(L.id).pick, pick); if (S(L.id).pick !== undefined) k.push(el('details', {}, el('summary', { textContent: 'Why?' }), L.predict.why));
+      k.push(el('h2', { textContent: L.title })); L.body.forEach(p); k.push(el('div', { className: 'eq', innerHTML: svg(L.eq.tex, true) })); p(L.eq.say + '.'); h3('Words'); L.words.forEach(([t, d]) => k.push(el('p', {}, el('b', { textContent: t + ' ' }), el('span', { innerHTML: html(d) }))));
+      h3('Predict'); radios('pick', L.predict.q, L.predict.options, S(L.id).pick, pick); if (S(L.id).pick !== undefined) k.push(el('details', {}, el('summary', { textContent: 'Why?' }), el('span', { innerHTML: html(L.predict.why) })));
       h3('Try it'); p(L.instruct);
       for (const c of L.controls ?? []) if (c.type === 'choice') { const rs = radios(c.id, c.label, c.options, vals[c.id], (i) => setVal(c.id, i)); inputs[c.id] = (v) => rs.forEach((r, i) => { r.checked = i === v; }); } else { const out = el('span'), r = el('input', { type: 'range', min: c.min, max: c.max, step: c.step, oninput: () => setVal(c.id, +r.value) }); r.value = vals[c.id]; const show = (v) => { r.value = v; out.textContent = ' ' + (c.fmt ? c.fmt(v) : v); }; show(vals[c.id]); inputs[c.id] = show; k.push(el('label', {}, c.label, out, r)); }
       for (const a of L.actions ?? []) k.push(el('button', { className: 'act', textContent: a.label, onclick: () => { stopTour(); touched = true; a.do(fig); } }));

@@ -26,24 +26,24 @@ export const lessons = (open) => [open, { id: 'a2-r1', title: 'Part I: Let there
   ['p', 'Learn the multimeter (DMM) on the simplest circuit there is. Read resistance with the bulb off, then voltage and current with it on.'],
   ['fig', { ...bulb, cap: '**Manual Fig. 1.** A voltmeter goes across the bulb. An ammeter goes in line with it, so all the current passes through the meter.' }],
   ['steps', ['Bulb out of the circuit: read $R_{OFF}$ on the DMM’s resistance range.', 'Sketch and build circuit (a). Read the DC voltage $V_B$.', 'Sketch and build circuit (b). Move the DMM in line and read the DC current $i_B$.', 'Calculate the resistance and power while lit.']],
-  ['eq', 'R_{ON} = V_B / i_B      P = i_B V_B'],
+  ['eq2', ['R_{ON} = \\frac{V_B}{i_B}'], ['\\dot{q}_B = i_B V_B'], 'resistance while lit, and electrical power turned into heat and light'],
   ['note', 'expect', '$R_{ON}$ comes out several times larger than $R_{OFF}$. The filament glows white hot, and a metal’s resistance rises with temperature. Ohm’s law still holds at each moment. It is the resistance that has changed.'],
   ['p', '**Work alone.** Each person builds every circuit in this lab.'],
 ], [
   ['h', 'Results: the bulb table'],
   ['p', 'This is deliverable 1. Put in your own readings. The starting numbers are only an example for one AA battery.'],
   ['ctl', [vb, ib, ro]],
-  ['table', { cap: '**Deliverable 1.** Light bulb parameters (example values until you change them).', head: ['Quantity', 'How', 'Value'], w: [2, 2, 1.3], rows: (v) => [['Voltage $V_B$', 'measured', v.vb.toFixed(2) + ' V'], ['Current $i_B$', 'measured', (v.ib / 1000).toFixed(3) + ' A'], ['Resistance off, $R_{OFF}$', 'measured', v.ro.toFixed(1) + ' Ω'], ['Resistance on, $R_{ON}$', '$V_B / i_B$', (v.vb / v.ib * 1000).toFixed(1) + ' Ω'], ['Power', '$i_B V_B$', (v.vb * v.ib / 1000).toFixed(3) + ' W'], ['$R_{ON} / R_{OFF}$', 'compare', (v.vb / v.ib * 1000 / v.ro).toFixed(1) + ' times']] }],
+  ['table', { cap: '**Deliverable 1.** Light bulb parameters (example values until you change them).', head: ['Quantity', 'How', 'Value'], w: [2, 2, 1.3], rows: (v) => [['Voltage $V_B$', 'measured', v.vb.toFixed(2) + ' V'], ['Current $i_B$', 'measured', (v.ib / 1000).toFixed(3) + ' A'], ['Resistance off, $R_{OFF}$', 'measured', v.ro.toFixed(1) + ' Ω'], ['Resistance on, $R_{ON}$', '$V_B / i_B$', (v.vb / v.ib * 1000).toFixed(1) + ' Ω'], ['Power, $\\dot{q}_B$', '$i_B V_B$', (v.vb * v.ib / 1000).toFixed(3) + ' W'], ['$R_{ON} / R_{OFF}$', 'compare', (v.vb / v.ib * 1000 / v.ro).toFixed(1) + ' times']] }],
   ['h', 'The breadboard'],
   ['fig', { ...breadboard(500), cap: breadCap('Fig. 5 (Appendix B)') }],
 ]] }, { id: 'a2-r2', title: 'Part II: Voltage divider', pages: [[
   ['p', 'Two resistors in series share the supply voltage. Swap $R_1$ and watch the output change.'],
-  ['fig', { h: 400, draw(P) { div('$V_{in} = 10 V', '$R_1', '$R_2', 120)(P); P.txt('Warm up with two 1 kΩ:', 700, 80, { b: true, s: 30 }); P.res(700, 140, 830, 140); P.res(830, 140, 960, 140); P.txt('series: 2 kΩ', 980, 150); P.ln([[720, 250], [720, 310]]); P.ln([[900, 250], [900, 310]]); P.res(720, 250, 900, 250); P.res(720, 310, 900, 310); P.ln([[690, 280], [720, 280]]); P.ln([[900, 280], [930, 280]]); P.txt('parallel: 500 Ω', 950, 290); }, cap: '**Manual Fig. 2.** The voltage divider, with $R_2$ = 2 kΩ, and the series and parallel warm-up from step 1.' }],
-  ['eq', 'V_{out} = \\frac{R_2}{R_1 + R_2} V_{in}', '(1)', 'so the output is never larger than the input'],
+  ['fig', { h: 400, draw(P) { div('$V_{in} = 10\\ \\mathrm{V}', '$R_1', '$R_2', 120)(P); P.txt('Warm up with two 1 kΩ:', 700, 80, { b: true, s: 30 }); P.res(700, 140, 830, 140); P.res(830, 140, 960, 140); P.txt('series: 2 kΩ', 980, 150); P.ln([[720, 250], [720, 310]]); P.ln([[900, 250], [900, 310]]); P.res(720, 250, 900, 250); P.res(720, 310, 900, 310); P.ln([[690, 280], [720, 280]]); P.ln([[900, 280], [930, 280]]); P.txt('parallel: 500 Ω', 950, 290); }, cap: '**Manual Fig. 2.** The voltage divider, with $R_2$ = 2 kΩ, and the series and parallel warm-up from step 1.' }],
+  ['eq', 'V_{out} = \\left(\\frac{R_2}{R_1 + R_2}\\right)V_{in}', '(1)', 'so the output is never larger than the input'],
   ['steps', ['Measure two 1 kΩ resistors alone, then in series, then in parallel.', 'Measure a 2 kΩ resistor. It is $R_2$ for the whole part.', 'Measure each $R_1$ from Table 1, put it in, power the board with 10 V, and read $V_{out}$ to ground.', 'Work through all five values. Power off, straighten the resistors and return each to its bin.']],
   ['ctl', [R2]],
 ], [
-  ['plot', { h: 640, spec: (v) => { const n = noise(8); return { x: { min: 0, max: 11000, step: 2000, label: 'resistance, R₁ (Ω)' }, y: { min: 0, max: 10, step: 2, label: 'output, V_out (V)'.replace('_out', ' out') }, series: [{ name: 'simulated data', kind: 'dot', c: BLUE, pts: RS.map((r) => [r * (1 + 0.012 * n()), divider(10, r, v.r2) + 0.05 * n()]) }, { name: 'voltage divider equation', c: ORANGE, f: (r) => divider(10, r, v.r2) }] }; }, cap: '**Deliverable 2.** Output against $R_1$ for a 10 V supply. Data as points, theory as a smooth line.' }],
+  ['plot', { h: 640, spec: (v) => { const n = noise(8); return { x: { min: 0, max: 11000, step: 2000, label: 'resistance, $R_1$ (Ω)' }, y: { min: 0, max: 10, step: 2, label: 'output, $V_{out}$ (V)' }, series: [{ name: 'simulated data', kind: 'dot', c: BLUE, pts: RS.map((r) => [r * (1 + 0.012 * n()), divider(10, r, v.r2) + 0.05 * n()]) }, { name: 'voltage divider equation', c: ORANGE, f: (r) => divider(10, r, v.r2) }] }; }, cap: '**Deliverable 2.** Output against $R_1$ for a 10 V supply. Data as points, theory as a smooth line.' }],
   ['table', { cap: '**Table 1.** Fill the measured columns at the bench. Compare with the last column.', head: ['$R_1$ (Ω)', '$R_1$ measured', '$V_{out}$ measured', 'Expected $V_{out}$'], rows: (v) => RS.map((r) => [nm(r), '', '', divider(10, r, v.r2).toFixed(2) + ' V']) }],
   ['note', 'expect', (v) => `The curve falls quickly at first and then flattens. It crosses half the supply, 5 V, exactly where $R_1 = R_2$ = ${(v.r2 / 1000).toFixed(1)} kΩ. Points should sit within a few percent of the line if you plot the measured resistances, not the printed ones.`],
 ]] }, { id: 'a2-r3', title: 'Parts III and IV: light in, light out', pages: [[
@@ -68,7 +68,7 @@ export const lessons = (open) => [open, { id: 'a2-r1', title: 'Part I: Let there
 ], [
   ['h', 'LED current check'],
   ['p', 'The 220 Ω resistor keeps the LED safe. A red LED drops about 2 V, so the rest falls across the resistor.'],
-  ['eq', 'i = \\frac{5 - 2}{220} ≈ 14 mA'],
+  ['eq', 'i = \\frac{5\\,\\mathrm{V} - 2\\,\\mathrm{V}}{220\\,\\Omega} \\approx 14\\,\\mathrm{mA}'],
   ['h', 'If it does not work'],
   ['list', ['No light: turn the LED around, then check that ground really reaches the second switch.', 'Always on: both ends of a resistor may be in the same row, which shorts it out.', 'A reading that never changes: the DMM lead may be in the current socket.']],
   ['h', 'Equipment (two sets per bench)'],

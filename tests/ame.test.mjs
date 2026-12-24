@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import * as M from '../src/books/ame/model.js'; import { polyfit } from '../src/engine/draw2d.js'; import { fit } from '../src/books/ame/a1.js'; import { one } from '../src/books/ame/a8.js'; import book from '../src/books/ame.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as M from '../src/books/ame/model.js'; import { polyfit } from '../src/engine/draw2d.js'; import { fit } from '../src/books/ame/a1.js'; import { one } from '../src/books/ame/a8.js'; import book from '../src/books/ame.js'; import { svg } from '../src/engine/math.js';
 const near = (a, b, t) => assert.ok(Math.abs(a - b) <= t, `${a} vs ${b}`);
 test('A1 fit returns g with no scatter', () => { near(fit({ th: 6, e: 0 }).g, 9.81, 1e-6); });
 test('polyfit matches a known fit (numpy: y=[1,3,2,5,4])', () => { const f = polyfit([[0, 1], [1, 3], [2, 2], [3, 5], [4, 4]], 1); near(f.c[1], 0.8, 1e-9); near(f.c[0], 1.4, 1e-9); near(f.ci[1], 3.182 * Math.sqrt(3.6 / 3 / 10), 1e-3); });
@@ -12,4 +12,10 @@ test('A10 corrected equations (8) and (9) match a direct solution', () => { for 
 test('A10 large swing takes about 4% longer', () => { const s = M.swing(0.2, 0.0001, Math.PI / 4, 3), z = s.findIndex((p, i) => i && s[i - 1][1] > 0 && p[1] <= 0); const tz = s[z - 1][0] + (s[z][0] - s[z - 1][0]) * s[z - 1][1] / (s[z - 1][1] - s[z][1]); near(4 * tz / (2 * Math.PI / M.pend(0.2, 0).wn), 1.04, 0.001); });
 test('A11 pulses and linkage', () => { near(M.pulse(90), 1472, 0.1); near(M.pulse(90) - M.pulse(45), 464, 0.1); near(M.fourbar(90), 0, 1e-6); assert.ok(isFinite(M.fourbar(45)) && isFinite(M.fourbar(135))); });
 test('Exam speeds', () => { near(M.drop(0.05), 0.99, 0.005); near(M.drop(0.2), 1.98, 0.005); });
-test('every chapter has an opener, reports and a checklist', () => { assert.equal(book.chapters.length, 12); for (const c of book.chapters) { assert.ok(c.lessons[0].build); assert.ok(c.lessons.slice(1).every((l) => l.pages.length === 2)); assert.ok(c.lessons.some((l) => l.pages?.flat().some((b) => b[0] === 'check')), c.code); } });
+test('every chapter opens on its lab page, then the animation, then reports and a checklist', () => { assert.equal(book.chapters.length, 12); for (const c of book.chapters) { const [first, second, ...rest] = c.lessons; assert.ok(first.cover && first.pages.length === 2 && !first.build, c.code); assert.ok(second.build, c.code); assert.ok(rest.length && rest.every((l) => l.pages.length === 2)); assert.ok(rest.some((l) => l.pages.flat().some((b) => b[0] === 'check')), c.code); } });
+test('every equation is valid LaTeX', () => {
+  let shown = 0, inline = 0; const seen = new Set();
+  const walk = (q) => { if (typeof q === 'string') { for (const m of q.matchAll(/\$([^$]+)\$/g)) { svg(m[1]); inline++; } } else if (Array.isArray(q)) { if (q[0] === 'eq') { svg(q[1], true); shown++; q.slice(2).forEach(walk); } else if (q[0] === 'eq2') { for (const e of [q[1], q[2]]) { svg(e[0], true); shown++; } walk(q[3]); } else q.forEach(walk); } else if (q && typeof q === 'object' && !seen.has(q)) { seen.add(q); Object.values(q).forEach(walk); } };
+  for (const c of book.chapters) for (const l of c.lessons) walk(l.pages ?? []);
+  assert.ok(shown > 40, `${shown} display equations`); assert.ok(inline > 100, `${inline} inline`); assert.throws(() => svg('\\frac{a'));
+});

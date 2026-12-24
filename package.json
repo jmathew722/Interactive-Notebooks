@@ -15,5 +15,8 @@
     "three": "^0.188.0"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "mathjax-full": "^3.2.2"
+  }
 }

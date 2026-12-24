@@ -1,5 +1,6 @@
 // Sets the notebook's pages in type on canvases, and remembers where every tappable thing was printed.
 import { set as setMath } from './math.js';
+import { rich, hand } from './rich.js';
 export const PW = 1400, PH = 1820;
 export const SHARP = 1.5; // canvas pixels per page unit
 const INK = '#1c2436', SOFT = '#55565e', RED = '#a83a24', RULE = '#cfc7b6';
@@ -22,7 +23,7 @@ export function wrap(x, text, w) {
   if (line) out.push(line); return out;
 }
 function para(p, text, X, Y, w, size, o = {}) {
-  const { x } = p; x.font = font(size, o); x.fillStyle = o.color ?? INK; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  const { x } = p; if (text.includes('$')) return rich(x, text, X, Y, w, size, { lead: 1.38, ...o }); x.font = font(size, o); x.fillStyle = o.color ?? INK; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
   for (const l of wrap(x, text, w)) { x.fillText(l, X, Y); Y += size * (o.lead ?? 1.38); }
   return Y;
 }
@@ -49,15 +50,15 @@ function leftAt(L, n, st, f) {
   x.fillStyle = INK; x.fillText(L.title, M - 4, 236);
   let y = 236 + 70 * f; for (const t of L.body) y = para(p, t, M, y, W, 43 * f, { lead: 1.33 }) + 10 * f;
   y -= 6 * f; x.strokeStyle = RULE; x.lineWidth = 2; const eqH = 150 * f; x.fillStyle = 'rgba(214,202,172,.18)'; x.fillRect(M - 10, y, W + 20, eqH); x.strokeRect(M - 10, y, W + 20, eqH);
-  { let q = 62 * f; while (setMath(x, L.eq.tex, q).w > W - 40) q -= 1; maths(x, L.eq.tex, M + 28, y + 80 * f, q); } { let q = 29 * f; x.font = font(q, { it: true }); while (x.measureText(L.eq.say).width > W - 40) x.font = font((q -= 1), { it: true }); x.fillStyle = SOFT; x.fillText(L.eq.say, M + 30, y + 128 * f); } y += eqH + 54 * f;
+  { let q = 56 * f, m = setMath(x, L.eq.tex, q); const k = Math.min(1, (W - 40) / m.w, 98 * f / (m.a + m.d)); m = setMath(x, L.eq.tex, q *= k); x.fillStyle = INK; m.draw(M + (W - m.w) / 2, y + 8 * f + (98 * f - m.a - m.d) / 2 + m.a); } { let q = 29 * f; x.font = font(q, { it: true }); while (x.measureText(L.eq.say).width > W - 40) x.font = font((q -= 1), { it: true }); x.fillStyle = SOFT; x.fillText(L.eq.say, M + (W - x.measureText(L.eq.say).width) / 2, y + 134 * f); } y += eqH + 54 * f;
   kicker(p, 'Words', M, y); y += 45 * f;
-  for (const [t, d] of L.words) { x.font = font(36 * f, { w: 700 }); x.fillStyle = INK; x.fillText(t, M, y); const tw = x.measureText(t).width + 14; x.font = font(36 * f); const ls = wrap(x, d, W - tw); x.fillText(ls[0], M + tw, y); y += 45 * f; if (ls.length > 1) for (const l of wrap(x, d.slice(ls[0].length + 1), W - 40)) { x.fillText(l, M + 40, y); y += 45 * f; } }
+  for (const [t, d] of L.words) { if (d.includes('$')) { y = rich(x, `**${t}** ${d}`, M, y, W, 36 * f, { lead: 1.25 }); continue; } x.font = font(36 * f, { w: 700 }); x.fillStyle = INK; x.fillText(t, M, y); const tw = x.measureText(t).width + 14; x.font = font(36 * f); const ls = wrap(x, d, W - tw); x.fillText(ls[0], M + tw, y); y += 45 * f; if (ls.length > 1) for (const l of wrap(x, d.slice(ls[0].length + 1), W - 40)) { x.fillText(l, M + 40, y); y += 45 * f; } }
   y += 22 * f; kicker(p, 'Predict', M, y); y += 54 * f; y = para(p, L.predict.q, M, y, W, 42 * f, { w: 600, lead: 1.25 }) + 8 * f;
   L.predict.options.forEach((o, i) => { box(x, M + 6, y - 31 * f, 35 * f, st.pick === i); x.font = font(40 * f); x.fillStyle = INK; x.fillText(o, M + 70, y); p.hits.push({ x: M - 20, y: y - 46 * f, w: W, h: 61 * f, act: 'pick', i }); y += 61 * f; });
   const limit = PH - 566; p.over = y - 20 * f > limit; const fy = Math.min(Math.max(y - 10, 1180), limit); p.flapY = fy;
   // what waits under the flap
   x.fillStyle = 'rgba(232,219,184,.55)'; x.fillRect(FLAP.x, fy, FLAP.w, FLAP.h); x.strokeStyle = RULE; x.strokeRect(FLAP.x, fy, FLAP.w, FLAP.h);
-  if (st.pick !== undefined) { const ok = st.pick === L.predict.answer; kicker(p, ok ? 'You called it' : 'Not this time', FLAP.x + 34, fy + 46); let q = 36; do { x.font = font(q); q -= 1; } while (wrap(x, L.predict.why, FLAP.w - 68).length * q * 1.3 > FLAP.h - 84); para(p, L.predict.why, FLAP.x + 34, fy + 90, FLAP.w - 68, q, { lead: 1.3 }); }
+  if (st.pick !== undefined) { const ok = st.pick === L.predict.answer; kicker(p, ok ? 'You called it' : 'Not this time', FLAP.x + 34, fy + 46); let q = 36; const why = L.predict.why, tall = () => (why.includes('$') ? rich(x, why, 0, 0, FLAP.w - 68, q, { dry: true, lead: 1.3 }) : wrap(x, why, FLAP.w - 68).length * q * 1.3); do { x.font = font(q); q -= 1; } while (tall() > FLAP.h - 84); para(p, L.predict.why, FLAP.x + 34, fy + 90, FLAP.w - 68, q, { lead: 1.3 }); }
   p.hits.push({ x: FLAP.x, y: fy, w: FLAP.w, h: FLAP.h, act: 'flap' });
   const cy = fy + FLAP.h + 62; kicker(p, 'Challenge', M, cy); para(p, L.challenge.text, M, cy + 46, W - 270, 36, { it: true, lead: 1.25 });
   x.setLineDash([7, 9]); x.strokeStyle = RULE; x.lineWidth = 3; x.beginPath(); x.arc(PW - 230, cy + 46, 88, 0, 7); x.stroke(); x.setLineDash([]);
@@ -82,7 +83,7 @@ export function lessonRight(L, n, vals) {
     const X = Math.max(110 + (i % 2) * cw, i % 2 ? from + 30 : 0), Y = y + 28 + Math.floor(i / 2) * 84; x.font = font(38, { w: 600 }); x.fillStyle = INK; x.fillText(c.label, X, Y); let cx = X + x.measureText(c.label).width + 26;
     if (c.type === 'choice') c.options.forEach((o, k) => { const sel = vals[c.id] === k; x.font = font(38, { w: sel ? 700 : 400 }); const w = x.measureText(o).width; x.fillStyle = sel ? INK : SOFT; x.fillText(o, cx + 14, Y); if (sel) { x.strokeStyle = RED; x.lineWidth = 3.5; x.beginPath(); x.ellipse(cx + 14 + w / 2, Y - 12, w / 2 + 19, 31, -0.04, 0.2, 6.6); x.stroke(); } p.hits.push({ x: cx - 8, y: Y - 56, w: w + 44, h: 78, act: 'set', id: c.id, v: k }); cx += w + 54; from = cx; });
     else { const txt = `${c.fmt ? c.fmt(vals[c.id]) : vals[c.id]}`; const x1 = 110 + (i % 2 + 1) * cw - 40 - 150, f = (vals[c.id] - c.min) / (c.max - c.min); x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, Y - 12); x.lineTo(x1, Y - 11); x.stroke(); for (let k = 0; k <= 10; k++) { const q = cx + (x1 - cx) * k / 10; x.lineWidth = 1.5; x.beginPath(); x.moveTo(q, Y - 12); x.lineTo(q, Y - (k % 5 ? 20 : 27)); x.stroke(); }
-      x.fillStyle = RED; x.beginPath(); x.arc(cx + (x1 - cx) * f, Y - 12, 17, 0, 7); x.fill(); x.font = '600 48px Caveat'; x.fillStyle = INK; x.fillText(txt, x1 + 28, Y); p.hits.push({ x: cx - 30, y: Y - 60, w: x1 - cx + 60, h: 90, act: 'slide', id: c.id, x0: cx, x1, c }); }
+      x.fillStyle = RED; x.beginPath(); x.arc(cx + (x1 - cx) * f, Y - 12, 17, 0, 7); x.fill(); x.fillStyle = INK; hand(x, txt, x1 + 28, Y, 48); p.hits.push({ x: cx - 30, y: Y - 60, w: x1 - cx + 60, h: 90, act: 'slide', id: c.id, x0: cx, x1, c }); }
   });
   folio(p, n * 2 + 3, true); return p;
 }

@@ -1,5 +1,6 @@
 // The pen for figures printed on a page: circuit symbols, wiring diagrams, oscilloscope screens and charts.
 import { set } from './math.js';
+import { line } from './rich.js';
 export const INK = '#1c2436', SOFT = '#55565e', RED = '#a83a24', RULE = '#cfc7b6', BLUE = '#1f5fc4', ORANGE = '#d4581a', GREEN = '#0e8f6c', AMBER = '#b57a08', GOLD = '#f0c96a', PALE = '#efe6cf';
 const F = '"Source Serif 4", Georgia, serif', T2 = Math.PI * 2;
 export class Pen {
@@ -10,10 +11,10 @@ export class Pen {
   arr(x1, y1, x2, y2, o = {}) { const L = Math.hypot(x2 - x1, y2 - y1) || 1, u = (x2 - x1) / L, v = (y2 - y1) / L; this.ln([[x1 + (o.two ? 8 * u : 0), y1 + (o.two ? 8 * v : 0)], [x2 - 8 * u, y2 - 8 * v]], o); this.head(x1, y1, x2, y2, o.c, o.s); if (o.two) this.head(x2, y2, x1, y1, o.c, o.s); return this; }
   box(X, Y, w, h, { c = INK, fill, w: lw = 3.5, r = 0, dash } = {}) { const x = this.x; x.save(); x.beginPath(); x.roundRect(X, Y, w, h, r); if (fill) { x.fillStyle = fill; x.fill(); } if (c) { x.strokeStyle = c; x.lineWidth = lw; x.setLineDash(dash ?? []); x.stroke(); } x.restore(); return this; }
   circ(X, Y, r, { c = INK, fill, w = 3.5, a0 = 0, a1 = T2 } = {}) { const x = this.x; x.save(); x.beginPath(); x.arc(X, Y, r, a0, a1); if (fill) { x.fillStyle = fill; x.fill(); } if (c) { x.strokeStyle = c; x.lineWidth = w; x.stroke(); } x.restore(); return this; }
-  /** Text, or an equation when it starts with $. */
+  /** Text; an equation when it starts with one $; or words mixed with $equations$. */
   txt(t, X, Y, { s = 30, c = INK, al = 'left', b, it, bg } = {}) {
     const x = this.x; x.save(); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; let w, go; const col = c;
-    if (t[0] === '$') { const m = set(x, t.slice(1), s); w = m.w; go = (q) => m.draw(q, Y); } else { x.font = `${it ? 'italic ' : ''}${b ? 700 : 400} ${s}px ${F}`; w = x.measureText(t).width; go = (q) => x.fillText(t, q, Y); }
+    if (/\$[^$]+\$/.test(t)) { const m = line(x, t, s, { it, w: b ? 700 : 400 }); w = m.w; go = (q) => m.draw(q, Y); } else if (t[0] === '$') { const m = set(x, t.slice(1), s); w = m.w; go = (q) => m.draw(q, Y); } else { x.font = `${it ? 'italic ' : ''}${b ? 700 : 400} ${s}px ${F}`; w = x.measureText(t).width; go = (q) => x.fillText(t, q, Y); }
     const q = al === 'center' ? X - w / 2 : al === 'right' ? X - w : X; if (bg) { x.fillStyle = bg; x.fillRect(q - 6, Y - s * 0.86, w + 12, s * 1.2); } x.fillStyle = col; go(q); x.restore(); return w;
   }
   // ---- circuit symbols: each is drawn between two points
