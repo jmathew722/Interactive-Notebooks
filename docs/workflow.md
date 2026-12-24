@@ -51,3 +51,7 @@ The first lesson of each chapter is its lab page (`src/books/ame/covers.js`), th
 - One physics state drives both the drawing and the numbers.
 - Every outside number goes in `sources` with its quote and link. Every invented one goes in `chosen`.
 - What the model leaves out goes in `notes`.
+
+The lecture notebook (`src/books/lectures.js`, chapters `c1.js` to `c7.js` in `src/books/lectures/`) uses the same page blocks and builds to
+`ame-20216-lab-lectures/index.html`. Its numbers are in `model.js`. Check it with `node --test tests/lectures.test.mjs`, and play every tour, button and
+challenge with `node tests/lectures.interact.mjs 1 28`.

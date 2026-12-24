@@ -5,7 +5,7 @@ import { set, svg, plain } from './math.js';
 import { rich, hand, html } from './rich.js';
 import { Pen, chart, INK, SOFT, RED, RULE } from './draw2d.js';
 const F = '"Source Serif 4", Georgia, serif', M = 120, W = PW - 2 * M;
-const NOTE = { caution: ['Caution', '#f9e3da', '#b3341c'], tip: ['Pro-tip', '#e6eef9', '#1f5fc4'], check: ['Check the manual', '#fbefcf', '#8a5c00'], expect: ['What to expect', '#e2f1ea', '#0a6e53'], why: ['Why it works', '#efeae0', '#55565e'] };
+const NOTE = { caution: ['Caution', '#f9e3da', '#b3341c'], tip: ['Pro-tip', '#e6eef9', '#1f5fc4'], check: ['Check the manual', '#fbefcf', '#8a5c00'], expect: ['What to expect', '#e2f1ea', '#0a6e53'], why: ['Why it works', '#efeae0', '#55565e'], exam: ['Exam note', '#efe6f7', '#6a2f9c'], fix: ['Corrected here', '#fbefcf', '#8a5c00'], demo: ['Shown in the lecture', '#e2f1ea', '#0a6e53'], key: ['Remember', '#e2f1ea', '#0a6e53'] };
 
 const live = (v, a) => (typeof v === 'function' ? v(a) : v);
 /** Does this block change when a control on the page moves? */
@@ -26,7 +26,7 @@ function put(p, b, y, f, v, S) {
     y += Math.max(...g.map((e) => e.m.d)) + 40 * f; if (d) y = rich(x, d, M + 60 * f, y, W - 120 * f, 31 * f, { it: true, color: SOFT, al: 'center' }) + 2; return y + 10 * f;
   }
   if (k === 'cover') { // the head of an experiment, laid out like the first page of its procedure
-    const mid = PW / 2, put1 = (t, s, o, Y, color = INK) => { x.font = `${o} ${s}px ${F}`; x.fillStyle = color; x.textAlign = 'center'; x.fillText(t, mid, Y); x.textAlign = 'left'; }; x.letterSpacing = '4px'; put1('AME 20216  ·  LAB I  ·  FALL 2026', 27, '700', 190, RED); x.letterSpacing = '0px'; put1(a.lab, 104, '650', 318);
+    const mid = PW / 2, put1 = (t, s, o, Y, color = INK) => { x.font = `${o} ${s}px ${F}`; x.fillStyle = color; x.textAlign = 'center'; x.fillText(t, mid, Y); x.textAlign = 'left'; }; x.letterSpacing = '4px'; put1(a.kick ?? 'AME 20216  ·  LAB I  ·  FALL 2026', 27, '700', 190, RED); x.letterSpacing = '0px'; put1(a.lab, 104, '650', 318);
     let q = 70; x.font = `italic 560 ${q}px ${F}`; while (x.measureText(a.title).width > W) x.font = `italic 560 ${--q}px ${F}`; put1(a.title, q, 'italic 560', 412); x.fillStyle = INK; x.fillRect(M + 120, 456, W - 240, 6); x.fillRect(M + 120, 467, W - 240, 1.5);
     let Y = 540; for (const [t, d2] of a.facts) Y = rich(x, `**${t}:** ${d2}`, M, Y, W, 35 * f) + 6 * f; return Y + 14 * f;
   }
@@ -35,6 +35,10 @@ function put(p, b, y, f, v, S) {
     a.forEach((t, i) => { if (k === 'steps') { x.font = `700 ${z}px ${F}`; x.fillStyle = RED; x.textAlign = 'right'; x.fillText(String(i + (c ?? 1)), M + 40, y + 6); x.textAlign = 'left'; } else if (k === 'check') { x.strokeStyle = INK; x.lineWidth = 3; x.strokeRect(M + 8, y - 22 * f, 28 * f, 28 * f); } else { x.fillStyle = RED; x.beginPath(); x.arc(M + 24, y - 6 * f, 5.5, 0, 7); x.fill(); } y = rich(x, t, M + 62, y + 6, W - 62, z * 0.97, { lead: 1.3 }) + 3 * f; }); return y + 12 * f;
   }
   if (k === 'note') { const [n, bg, col] = NOTE[a], t = live(c, v), q = z * 0.94, h = rich(x, t, 0, 0, W - 60, q, { dry: true, lead: 1.32 }) + 66 * f; y -= 22 * f; x.fillStyle = bg; x.beginPath(); x.roundRect(M, y, W, h, 10); x.fill(); x.font = `700 ${29 * f}px ${F}`; x.fillStyle = col; x.fillText(n, M + 30, y + 42 * f); rich(x, t, M + 30, y + 42 * f + q * 1.26, W - 60, q, { lead: 1.32 }); return y + h + 46 * f; }
+  if (k === 'code') { // a listing: comments in green, nothing wrapped
+    let q = 28 * f; const face = '"Courier New", Courier, "Liberation Mono", monospace'; x.font = `700 ${q}px ${face}`; const wide = Math.max(...a.map((t) => x.measureText(t).width)); if (wide > W - 56) q *= (W - 56) / wide; const lh = q * 1.36, h = a.length * lh + 30 * f; y -= 22 * f; x.fillStyle = '#f1efe8'; x.strokeStyle = RULE; x.lineWidth = 2; x.beginPath(); x.roundRect(M, y, W, h, 8); x.fill(); x.stroke(); x.font = `700 ${q}px ${face}`;
+    a.forEach((t, i) => { const Y = y + 14 * f + lh * (i + 0.78), n = t.search(/\/\/|%/), cut = n < 0 ? t.length : n; x.fillStyle = INK; x.fillText(t.slice(0, cut), M + 28, Y); x.fillStyle = '#0a6e53'; x.fillText(t.slice(cut), M + 28 + x.measureText(t.slice(0, cut)).width, Y); }); y += h + 44 * f; return c ? rich(x, c, M, y, W, 31 * f, { it: true, color: SOFT }) + 14 * f : y;
+  }
   if (k === 'table') {
     const rows = live(a.rows, v), n = a.head.length, sum = (a.w ?? Array(n).fill(1)).reduce((q, r) => q + r, 0), ws = (a.w ?? Array(n).fill(1)).map((q) => q / sum * W), s = (a.s ?? 33) * f, pad = 14; let y0 = y - 28 * f; if (a.cap) y0 = rich(x, live(a.cap, v), M, y, W, 31 * f, { it: true, color: SOFT }) - 24 * f;
     const line = (cells, head) => { const hs = cells.map((t, i) => rich(x, live(t, v) ?? '', 0, 0, ws[i] - 2 * pad, s, { dry: true, lead: 1.22, w: head ? 700 : 400 })), h = Math.max(...hs, s * 1.22) + 17 * f; if (head) { x.fillStyle = '#ece3cc'; x.fillRect(M, y0, W, h); } let X = M; cells.forEach((t, i) => { rich(x, live(t, v) ?? '', X + pad, y0 + s * 1.12, ws[i] - 2 * pad, s, { lead: 1.22, w: head ? 700 : 400 }); X += ws[i]; }); y0 += h; x.strokeStyle = head ? INK : RULE; x.lineWidth = head ? 3 : 2; x.beginPath(); x.moveTo(M, y0); x.lineTo(M + W, y0); x.stroke(); return h; };
@@ -77,6 +81,7 @@ export function reportHTML(el, blocks, vals, control, next) {
   for (const [k, a, c, d] of blocks) {
     if (k === 'h' || k === 'k') add('h3', html(a)); else if (k === 'p') { const e = add('p'); const g = () => { e.innerHTML = html(live(a, vals())); }; g(); refresh.push(g); }
     else if (k === 'eq' || k === 'eq2') { const all = k === 'eq' ? [[a, c]] : [a, c]; for (const [t, n] of all) { const e = add('div', svg(t, true) + (n ? `<span>${n}</span>` : '')); e.className = 'eq'; } if (d) add('p', html(d)).className = 'cap'; }
+    else if (k === 'code') { const e = add('pre'); e.textContent = a.join('\n'); if (c) add('p', html(c)).className = 'cap'; }
     else if (k === 'cover') { const e = panelHead(a); el.append(...e); }
     else if (k === 'go') { const e = add('button', `${a} ▸`); e.className = 'act'; e.onclick = next; }
     else if (k === 'steps' || k === 'list' || k === 'check') { const e = add(k === 'steps' ? 'ol' : 'ul', a.map((t) => `<li>${html(t)}</li>`).join('')); if (k === 'steps' && c) e.start = c; }

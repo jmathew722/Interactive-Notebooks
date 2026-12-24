@@ -26,3 +26,4 @@ button:focus-visible,input:focus-visible,a:focus-visible,canvas.view:focus-visib
 
 .panel .wide{overflow-x:auto}.panel h2{padding-right:44px}.panel h3{margin:18px 0 6px}
 .panel sub,.panel sup{font-size:.7em;line-height:0}
+.panel pre{font:600 13px/1.4 "Courier New",Courier,monospace;background:#f1efe8;color:#1c2436;padding:10px 12px;border-radius:6px;overflow-x:auto;margin:10px 0}
