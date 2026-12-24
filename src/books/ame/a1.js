@@ -1,16 +1,13 @@
 import { polyfit, noise } from '../../engine/draw2d.js';
-import { INK, BLUE, ORANGE, TAN } from './figs.js';
+import { BLUE, ORANGE } from './figs.js';
+import { incline as wedge } from './drawings.js';
 import { G, incline, D2R } from './model.js';
 const ang = { id: 'th', label: 'Incline angle', type: 'slider', min: 2, max: 20, step: 0.5, value: 6, fmt: (v) => v.toFixed(1) + '°' }, err = { id: 'e', label: 'Timing scatter', type: 'slider', min: 0, max: 30, step: 1, value: 6, fmt: (v) => v + ' ms' };
 export function fit(v) { const n = noise(3), a = incline.a(v.th), pts = [[0, 0]]; for (let i = 1; i <= 5; i++) { let s = 0; for (let k = 0; k < 5; k++) s += incline.t(i / 10, v.th) + n() * v.e / 1000; pts.push([s / 5, i / 10]); } const f = polyfit(pts, 2), s = 5 / 7 * Math.sin(v.th * D2R); return { pts, ...f, a, g: 2 * f.c[2] / s, dg: 2 * f.ci[2] / s }; }
 const r2 = (g, d) => { if (!isFinite(d) || d < 1e-6) return g.toFixed(2); const k = Math.max(0, 1 - Math.floor(Math.log10(d))); return `${g.toFixed(k)} ± ${d.toFixed(k)}`; };
-const plane = { h: 430, draw(P) {
-  const A = [250, 60], B = [250, 360], C = [900, 360]; P.ln([A, B, C], { close: true, fill: TAN, w: 5 }); P.dim(205, 60, 205, 360, '$H', { dx: -36 }); P.dim(250, 400, 900, 400, '$L', { bg: '#fbfaf6', dy: 12 }); P.circ(900, 360, 120, { a0: Math.PI, a1: Math.PI + 0.43, c: INK, w: 3 }); P.txt('$θ', 735, 340, { s: 38 });
-  P.circ(262, 32, 30, { fill: '#e6e2d8' }); for (const [x, y, t] of [[330, 20, 'Photogate A'], [650, 168, 'Photogate B']]) { P.box(x, y, 34, 96, { fill: '#8f9298', r: 6 }); P.txt(t, x + 50, y + 28, { s: 31, b: true }); } P.dim(352, 140, 646, 276, '$x', { dy: 34, dx: -22 });
-} };
 export const lessons = (open) => [open, { id: 'a1-r1', title: 'Part I: Galileo’s inclined plane', pages: [[
   ['p', 'Roll a ball down a ramp. Time how long it takes to cover a distance $x$, for five distances. Then use the shape of the curve to work out $g$.'],
-  ['fig', { ...plane, cap: '**Manual Fig. 1.** The ramp. The ball starts a timer at photogate A and stops it at photogate B, a distance $x$ away.' }],
+  ['fig', { ...wedge, cap: '**Manual Fig. 1.** The ramp. The ball starts a timer at photogate A and stops it at photogate B, a distance $x$ away.' }],
   ['eq', 'x(t) = \\frac{1}{2}\\left(\\frac{5}{7}\\,g\\sin\\theta\\right)t^{2} + v_0\\,t + x_0', '(1)', '$v_0$ is the speed and $x_0$ the position at $t = 0$'],
   ['note', 'why', 'A block sliding without friction would have acceleration $g sin θ$. A solid ball also has to spin, and that takes 2/7 of the energy, so only 5/7 of $g sin θ$ is left to speed it up.'],
   ['eq', '\\theta = \\arctan\\left(\\frac{H}{L}\\right)', '', 'or the arcsine of $H$ over the length of the ramp itself'],

@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { hatch, hull, edges, polyline, ring, strokes, wobble, INK, PAPER, reseed } from './ink.js';
 
+/** Set stage.look = 'plain' for white cards, sans-serif lettering and smooth parts, the look of a printed lab manual. */
+export const PLAIN = 'Arial, Helvetica, "Liberation Sans", sans-serif';
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -40,6 +42,7 @@ export class Stage {
 
   /** The base primitive: geometry -> hatched fill + ink. */
   solid(geo, o = {}) {
+    if (this.look === 'plain') o = { ...o, density: 120 }; // smooth, evenly coloured parts
     const g = new THREE.Group();
     if (o.fill !== false) {
       const m = new THREE.Mesh(geo, hatch(this.u, o));
@@ -86,19 +89,20 @@ export class Stage {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.22, transparent: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }));
     mesh.castShadow = true;
     const frame = this.track(strokes(wobble([V(-w / 2, -h / 2), V(w / 2, -h / 2), V(w / 2, -h / 2), V(w / 2, h / 2), V(w / 2, h / 2), V(-w / 2, h / 2), V(-w / 2, h / 2), V(-w / 2, -h / 2)], 0.006, 0.02), 1.2));
-    const g = new THREE.Group(); g.add(mesh, frame); if (o.at) g.position.set(...o.at); (o.in ?? this.group).add(g);
+    const g = new THREE.Group(); g.add(mesh); if (o.frame !== false) g.add(frame); if (o.at) g.position.set(...o.at); (o.in ?? this.group).add(g);
     let last;
-    g.say = (...a) => { const key = a.join('|'); if (key === last) return; last = key; ctx.fillStyle = '#f7f0dc'; ctx.fillRect(0, 0, c.width, c.height); ctx.save(); ctx.scale(k, k); draw(ctx, w, h, ...a); ctx.restore(); tex.needsUpdate = true; };
+    g.say = (...a) => { const key = a.join('|'); if (key === last) return; last = key; if (o.bg === null) ctx.clearRect(0, 0, c.width, c.height); else { ctx.fillStyle = o.bg ?? (this.look === 'plain' ? '#ffffff' : '#f7f0dc'); ctx.fillRect(0, 0, c.width, c.height); } ctx.save(); ctx.scale(k, k); draw(ctx, w, h, ...a); ctx.restore(); tex.needsUpdate = true; };
     this.tickers.push(() => { mesh.material.opacity = ease(this.u.rise.value * 1.4); });
     this.disposables.push(tex);
     return g;
   }
   tag(title, w = 1.5, o = {}) { // title above, big hand-written number below
+    const F = this.look === 'plain' ? PLAIN : null;
     const g = this.card(w, o.h ?? 0.72, (x, W, H, val, sub) => {
       x.fillStyle = INK; x.textBaseline = 'alphabetic';
-      x.font = '700 0.17px "Source Serif 4"'; x.fillText(title, 0.09, 0.21);
-      let q = clamp((H - (sub ? 0.4 : 0.32)) * 1.0, 0.34, 0.62); do { x.font = `600 ${q}px Caveat`; q -= 0.02; } while (q > 0.2 && x.measureText(val ?? '').width > W - 0.16); x.fillText(val ?? '', 0.1, H - (sub ? 0.235 : 0.12));
-      if (sub) { let r = 0.128; do { x.font = `italic 400 ${r}px "Source Serif 4"`; r -= 0.004; } while (r > 0.08 && x.measureText(sub).width > W - 0.14); x.fillStyle = '#5b5a5c'; x.fillText(sub, 0.09, H - 0.06); }
+      x.font = `700 0.17px ${F ?? '"Source Serif 4"'}`; x.fillText(title, 0.09, 0.21);
+      let q = clamp((H - (sub ? 0.4 : 0.32)) * 1.0, 0.34, F ? 0.48 : 0.62); do { x.font = F ? `${q}px ${F}` : `600 ${q}px Caveat`; q -= 0.02; } while (q > 0.2 && x.measureText(val ?? '').width > W - 0.16); x.fillText(val ?? '', 0.1, H - (sub ? 0.235 : 0.12));
+      if (sub) { let r = 0.128; do { x.font = F ? `${r}px ${F}` : `italic 400 ${r}px "Source Serif 4"`; r -= 0.004; } while (r > 0.08 && x.measureText(sub).width > W - 0.14); x.fillStyle = '#5b5a5c'; x.fillText(sub, 0.09, H - 0.06); }
     }, o);
     return g;
   }

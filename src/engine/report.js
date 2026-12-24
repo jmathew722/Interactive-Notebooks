@@ -55,7 +55,7 @@ function put(p, b, y, f, v, S) {
   throw new Error('unknown block ' + k);
 }
 function figure(x, k, a, v) {
-  const P = new Pen(x); if (k === 'fig') return a.draw(P, W, a.h, v);
+  const P = new Pen(x); P.font = 'Arial, Helvetica, "Liberation Sans", sans-serif'; if (k === 'fig') return a.draw(P, W, a.h, v);
   const s = a.spec(v), t = a.tag ?? 'EXPECTED · simulated, not measured'; chart(P, 0, 44, W, a.h - 44, s); P.box(128, 0, 0, 0, { c: null }); x.font = `700 23px ${F}`; x.letterSpacing = '1px'; const w = x.measureText(t).width + 32; P.box(128, 2, w, 38, { fill: '#e2f1ea', c: '#0a6e53', w: 2, r: 19 }); P.txt(t, 144, 29, { s: 23, b: true, c: '#0a6e53' }); x.letterSpacing = '0px'; if (s.title) P.txt(s.title, 128 + w + 22, 31, { s: 31, b: true });
 }
 /** One page of a report spread. */

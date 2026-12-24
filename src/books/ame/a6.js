@@ -1,20 +1,13 @@
-import { INK, SOFT, BLUE, ORANGE, GREEN, TAN, GREY } from './figs.js';
+import { BLUE, ORANGE } from './figs.js';
+import { microgrid } from './drawings.js';
 import { grid } from './model.js';
 const sl = (id, label, min, max, step, value, u, d = 1) => ({ id, label, type: 'slider', min, max, step, value, fmt: (v) => v.toFixed(d) + u });
 const ctl = [sl('roof', 'Roof area', 4, 14, 0.5, 9, ' m²'), sl('sun', 'Sun at the site', 2, 7.5, 0.1, 4.5, ' kWh'), sl('eff', 'Panel efficiency', 12, 24, 0.5, 20, '%'), sl('panel', 'One panel', 0.5, 2, 0.1, 1, ' m²'), sl('ah', 'One battery', 50, 300, 10, 100, ' Ah', 0)];
 const DEV = [['LED lighting', 12, '12 V DC', 5], ['Laptop', 60, '120 V AC', 4], ['Phone charger', 15, '5 V DC', 3], ['Small fridge', 50, '12 V DC', 10], ['Microwave', 1100, '120 V AC', 0.25], ['Space heater', 1500, '120 V AC', 6]];
-const fig1 = { h: 560, draw(P) {
-  P.box(120, 40, 620, 220, { fill: GREY, r: 24, w: 4 }); P.txt('Charge controller', 340, 116, { al: 'center', b: true, s: 38 }); P.box(600, 72, 100, 34, { fill: '#2a2d33' }); P.box(600, 120, 100, 34, { fill: '#2a2d33' }); P.txt('5 V USB', 650, 62, { al: 'center', s: 26 });
-  for (const [x, t] of [[210, '~20 V in'], [400, '12 V'], [620, '12 V out']]) { P.txt(t, x, 206, { al: 'center', s: 30 }); P.txt('+', x - 32, 246, { al: 'center', s: 34, b: true }); P.txt('−', x + 32, 246, { al: 'center', s: 34, b: true }); }
-  const b = (x, w, t, f, c = '#fff') => { P.box(x, 410, w, 110, { fill: f, r: 8 }); t.forEach((q, i) => P.txt(q, x + w / 2, 458 + i * 38 - (t.length - 1) * 4 + (t.length < 2 ? 16 : 0), { al: 'center', b: true, s: 31, c })); }; b(120, 180, ['Solar', 'panel'], '#2f4a7a'); b(318, 170, ['12 V', 'battery'], '#3b3f49'); for (const [x, c] of [[178, '#c8402e'], [242, INK], [368, '#c8402e'], [432, INK]]) P.ln([[x, 262], [x, 410]], { c, w: 6 });
-  P.ln([[652, 262], [652, 410]], { w: 6 }); P.meter(588, 262, 588, 410, 'A', '#fbe9c9'); P.circ(620, 468, 56, { fill: '#ffe9a0' }); P.txt('LED', 620, 464, { al: 'center', s: 28, b: true }); P.txt('bulb', 620, 494, { al: 'center', s: 28, b: true }); P.txt('10 A', 544, 330, { al: 'right', s: 26, c: SOFT }); P.txt('setting', 544, 360, { al: 'right', s: 26, c: SOFT });
-  P.arr(702, 90, 800, 90, { w: 5 }); P.box(806, 46, 160, 96, { fill: '#3b3f49', r: 8 }); P.txt('USB power', 886, 88, { al: 'center', c: '#fff', s: 28, b: true }); P.txt('monitor', 886, 122, { al: 'center', c: '#fff', s: 28, b: true }); P.arr(968, 90, 1016, 90, { w: 5 }); P.box(1022, 46, 130, 96, { fill: '#3b3f49', r: 8 }); P.txt('USB', 1087, 88, { al: 'center', c: '#fff', s: 28, b: true }); P.txt('device', 1087, 122, { al: 'center', c: '#fff', s: 28, b: true });
-  P.txt('Day: the panel feeds everything', 750, 330, { s: 26 }); P.txt('and fills the battery.', 750, 368, { s: 26 }); P.txt('Night: the battery feeds', 750, 430, { s: 26 }); P.txt('everything on its own.', 750, 468, { s: 26 });
-} };
 const K = (v) => grid({ panel: 1, ah: 100, ...v, volts: 12 });
 export const lessons = (open) => [open, { id: 'a6-r1', title: 'Part I: Building a microgrid', pages: [[
   ['p', 'A panel makes power only by day, so a battery stores some for the night. The charge controller sits between them. It steps the panel’s 20 V down to a safe 12 V and offers two 5 V USB ports.'],
-  ['fig', { ...fig1, cap: '**Manual Fig. 1.** The solar microgrid. The ammeter sits in line with the LED bulb.' }],
+  ['fig', { ...microgrid, cap: '**Manual Fig. 1.** The solar microgrid. The ammeter sits in line with the LED bulb.' }],
   ['note', 'caution', 'The lead acid battery can shock you, burn you and start fires. Never let its terminals touch. Use the DMM’s **10 A** socket and setting for the bulb current, or you will burn out the meter.'],
   ['h', 'Condensed procedure'],
   ['steps', ['Panel to the controller’s left terminals. Lamp overhead, variac at 120 V.', 'Battery to the middle terminals with the spade connectors. Check they are tight.', 'Read the controller’s screen. Flip the panel over and sketch what changes.', 'Bulb to the 12 V output, with the DMM in line. Read its current, then its voltage at the socket.']],
@@ -50,4 +43,4 @@ export const lessons = (open) => [open, { id: 'a6-r1', title: 'Part I: Building 
   ['check', ['All four A5 plots.', 'Sizing table, with references.', 'Device table: volts, amps, kilowatts, hours a day, energy a day, feasible or not, with references.', 'Bill of materials with part numbers and the total cost.', 'A few paragraphs on the site, the devices, the parts and the energy made.', 'Payback time against the life of the parts. Is it worth building there?', '8 pages at most, in the course template.']],
   ['p', '**Equipment.** 20 A charge controller, USB power meter, ExpertPower 12 V 7.2 Ah battery, 7 W 12 V LED bulb and socket, burner stand, solar panel, variac and halogen lamp, DMMs, fused battery leads.'],
 ]] }];
-void GREEN; void TAN;
+

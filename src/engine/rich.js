@@ -9,7 +9,7 @@ export const auto = (t) => String(t).split(/(\$[^$]+\$)/).map((s) => (s[0] === '
 export const tidy = (t) => auto(String(t).replace(/(^|[\s(])-(?=\d)/g, '$1−').replace(/(\d) (?=(kHz|Hz|L\/min|kΩ|Ω|V|mA|A|cm|mm|ms|m|s|µs|Pa|W|K|kWh|Wh|g|h|°C|baud|in\.|µF|gauge|inch)(?![A-Za-z]))/g, '$1\u00a0'));
 /** Splits text into words that keep their punctuation, and their equations, attached. */
 function words(x, text, size, base) {
-  const out = []; let cur = []; const font = (b) => `${base.it ? 'italic ' : ''}${b ? 700 : base.w ?? 400} ${size}px ${F}`, end = () => { if (cur.length) { out.push({ parts: cur, w: cur.reduce((q, p) => q + p.w, 0) }); cur = []; } };
+  const out = []; let cur = []; const font = (b) => `${base.it ? 'italic ' : ''}${b ? 700 : base.w ?? 400} ${size}px ${base.ff ?? F}`, end = () => { if (cur.length) { out.push({ parts: cur, w: cur.reduce((q, p) => q + p.w, 0) }); cur = []; } };
   for (const seg of text.split(/(\*\*.+?\*\*|\$[^$]+\$)/)) {
     if (!seg) continue; if (seg[0] === '$' && seg.length > 1) { const m = set(x, seg.slice(1, -1), size, false); cur.push({ w: m.w, a: m.a, d: m.d, draw: m.draw }); continue; }
     const b = seg.startsWith('**'), t = b ? seg.slice(2, -2) : seg; t.split(/( |\$[^$]+\$)/).forEach((q) => { if (q === ' ') return end(); if (!q) return; if (q[0] === '$' && q.length > 1) { const m = set(x, q.slice(1, -1), size, false); cur.push(m); return; } x.font = font(b); cur.push({ w: x.measureText(q).width, draw: (X, Y) => { x.font = font(b); x.fillText(q, X, Y); } }); });

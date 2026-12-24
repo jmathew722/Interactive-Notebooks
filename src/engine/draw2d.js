@@ -14,12 +14,12 @@ export class Pen {
   /** Text; an equation when it starts with one $; or words mixed with $equations$. */
   txt(t, X, Y, { s = 30, c = INK, al = 'left', b, it, bg } = {}) {
     const x = this.x; x.save(); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; let w, go; const col = c;
-    if (/\$[^$]+\$/.test(t)) { const m = line(x, t, s, { it, w: b ? 700 : 400 }); w = m.w; go = (q) => m.draw(q, Y); } else if (t[0] === '$') { const m = set(x, t.slice(1), s); w = m.w; go = (q) => m.draw(q, Y); } else { x.font = `${it ? 'italic ' : ''}${b ? 700 : 400} ${s}px ${F}`; w = x.measureText(t).width; go = (q) => x.fillText(t, q, Y); }
+    if (/\$[^$]+\$/.test(t)) { const m = line(x, t, s, { it, w: b ? 700 : 400, ff: this.font }); w = m.w; go = (q) => m.draw(q, Y); } else if (t[0] === '$') { const m = set(x, t.slice(1), s); w = m.w; go = (q) => m.draw(q, Y); } else { x.font = `${it ? 'italic ' : ''}${b ? 700 : 400} ${s}px ${this.font ?? F}`; w = x.measureText(t).width; go = (q) => x.fillText(t, q, Y); }
     const q = al === 'center' ? X - w / 2 : al === 'right' ? X - w : X; if (bg) { x.fillStyle = bg; x.fillRect(q - 6, Y - s * 0.86, w + 12, s * 1.2); } x.fillStyle = col; go(q); x.restore(); return w;
   }
   // ---- circuit symbols: each is drawn between two points
   span(x1, y1, x2, y2, body, f) { const L = Math.hypot(x2 - x1, y2 - y1), x = this.x; x.save(); x.translate(x1, y1); x.rotate(Math.atan2(y2 - y1, x2 - x1)); const a = (L - body) / 2; if (a > 0) { this.ln([[0, 0], [a, 0]]); this.ln([[L - a, 0], [L, 0]]); } x.translate(a, 0); f(body); x.restore(); return this; }
-  res(x1, y1, x2, y2, o = {}) { return this.span(x1, y1, x2, y2, 84, (b) => { const p = [[0, 0]]; for (let i = 0; i < 6; i++) p.push([b * (i + 0.5) / 6, i % 2 ? 14 : -14]); p.push([b, 0]); this.ln(p); if (o.vary) this.arr(8, 34, b - 4, -36, { w: 3 }); if (o.light) { this.circ(b / 2, 0, 46, { w: 2.5 }); this.arr(b / 2 - 14, -96, b / 2 - 4, -52, { w: 2.5, s: 13 }); this.arr(b / 2 + 18, -98, b / 2 + 28, -54, { w: 2.5, s: 13 }); } if (o.therm) this.ln([[-4, 30], [14, 30], [b - 8, -34]], { w: 3 }); }); }
+  res(x1, y1, x2, y2, o = {}) { return this.span(x1, y1, x2, y2, 84, (b) => { const p = [[0, 0]]; for (let i = 0; i < 6; i++) p.push([b * (i + 0.5) / 6, i % 2 ? 14 : -14]); p.push([b, 0]); this.ln(p); if (o.vary) (Math.abs(y2 - y1) > Math.abs(x2 - x1) ? this.arr(b - 8, 36, 8, -38, { w: 3 }) : this.arr(8, 34, b - 4, -36, { w: 3 })); if (o.light) { this.circ(b / 2, 0, 46, { w: 2.5 }); this.arr(b / 2 - 14, -96, b / 2 - 4, -52, { w: 2.5, s: 13 }); this.arr(b / 2 + 18, -98, b / 2 + 28, -54, { w: 2.5, s: 13 }); } if (o.therm) this.ln([[-4, 30], [14, 30], [b - 8, -34]], { w: 3 }); }); }
   cap(x1, y1, x2, y2) { return this.span(x1, y1, x2, y2, 16, (b) => { this.ln([[0, -30], [0, 30]], { w: 5 }); this.ln([[b, -30], [b, 30]], { w: 5 }); }); }
   /** The long plate (+) is at the first point. */
   batt(x1, y1, x2, y2) { return this.span(x1, y1, x2, y2, 46, (b) => { for (const [q, h] of [[0, 28], [15, 14], [31, 28], [46, 14]]) this.ln([[q, -h], [q, h]], { w: h > 20 ? 4 : 6 }); }); }
@@ -54,26 +54,26 @@ export function chart(P, X, Y, W, H, o) {
   const x = P.x, L = 128, R = o.y2 ? 118 : 26, B = 92, T = 26, ix = X + L, iy = Y + T, iw = W - L - R, ih = H - T - B, { x: ax, y: ay, y2 } = o;
   const px = (v) => ix + iw * (v - ax.min) / (ax.max - ax.min), py = (v, a = ay) => iy + ih * (1 - (v - a.min) / (a.max - a.min)), num = (v, a) => (a.f ? a.f(v) : String(+v.toFixed(6)).replace('-', '−'));
   const ticks = (a) => { const r = []; for (let v = Math.ceil(a.min / a.step - 1e-9) * a.step; v <= a.max + a.step * 1e-6; v += a.step) r.push(v); return r; };
-  P.box(ix, iy, iw, ih, { fill: '#fff', c: null });
-  for (const v of ticks(ax)) { P.ln([[px(v), iy], [px(v), iy + ih]], { c: '#e9e4d8', w: 2 }); P.txt(num(v, ax), px(v), iy + ih + 36, { s: 27, c: SOFT, al: 'center' }); }
-  for (const v of ticks(ay)) { P.ln([[ix, py(v)], [ix + iw, py(v)]], { c: '#e9e4d8', w: 2 }); P.txt(num(v, ay), ix - 14, py(v) + 9, { s: 27, c: SOFT, al: 'right' }); }
-  if (y2) for (const v of ticks(y2)) P.txt(num(v, y2), ix + iw + 14, py(v, y2) + 9, { s: 27, c: SOFT });
+  P.box(ix, iy, iw, ih, { fill: '#fff', c: null }); const tk = [];
+  for (const v of ticks(ax)) { tk.push([[px(v), iy + ih], [px(v), iy + ih - 11]], [[px(v), iy], [px(v), iy + 11]]); P.txt(num(v, ax), px(v), iy + ih + 36, { s: 27, al: 'center' }); }
+  for (const v of ticks(ay)) { tk.push([[ix, py(v)], [ix + 11, py(v)]]); if (!y2) tk.push([[ix + iw, py(v)], [ix + iw - 11, py(v)]]); P.txt(num(v, ay), ix - 14, py(v) + 9, { s: 27, c: ay.c, al: 'right' }); }
+  if (y2) for (const v of ticks(y2)) { tk.push([[ix + iw, py(v, y2)], [ix + iw - 11, py(v, y2)]]); P.txt(num(v, y2), ix + iw + 14, py(v, y2) + 9, { s: 27, c: y2.c }); }
   const vert = (t, q, c) => { x.save(); x.translate(q, iy + ih / 2); x.rotate(-Math.PI / 2); P.txt(t, 0, 0, { s: 31, al: 'center', c }); x.restore(); };
-  P.txt(ax.label, ix + iw / 2, iy + ih + 78, { s: 31, al: 'center' }); vert(ay.label, X + 30, INK); if (y2) vert(y2.label, X + W - 8, INK);
+  P.txt(ax.label, ix + iw / 2, iy + ih + 78, { s: 31, al: 'center' }); vert(ay.label, X + 30, ay.c ?? INK); if (y2) vert(y2.label, X + W - 8, y2.c ?? INK);
   x.save(); x.beginPath(); x.rect(ix - 12, iy - 12, iw + 24, ih + 24); x.clip();
-  for (const v of o.vlines ?? []) { P.ln([[px(v.x), iy], [px(v.x), iy + ih]], { c: v.c ?? SOFT, w: 3, dash: [10, 9] }); }
-  for (const v of o.hlines ?? []) P.ln([[ix, py(v.y)], [ix + iw, py(v.y)]], { c: v.c ?? SOFT, w: 3, dash: [10, 9] });
+  for (const v of o.vlines ?? []) { P.ln([[px(v.x), iy], [px(v.x), iy + ih]], { c: v.c ?? INK, w: 2.5, dash: v.solid ? undefined : [3, 8] }); }
+  for (const v of o.hlines ?? []) P.ln([[ix, py(v.y)], [ix + iw, py(v.y)]], { c: v.c ?? INK, w: 2.5, dash: [3, 8] });
   for (const s of o.series) {
     const a = s.right ? y2 : ay, pts = (s.f ? Array.from({ length: 241 }, (_, i) => { const v = (s.from ?? ax.min) + ((s.to ?? ax.max) - (s.from ?? ax.min)) * i / 240; return [v, s.f(v)]; }) : s.pts).filter((p) => isFinite(p[1])).map((p) => [px(p[0]), py(p[1], a)]);
     if (s.kind !== 'dot') P.ln(pts, { c: s.c, w: s.w ?? 5, dash: s.dash }); if (s.kind === 'dot' || s.kind === 'both') for (const p of pts) mark(P, p[0], p[1], s);
   }
-  x.restore(); P.ln([[ix, iy], [ix, iy + ih], [ix + iw, iy + ih]].concat(y2 ? [[ix + iw, iy]] : []), { w: 3 });
+  x.restore(); P.box(ix, iy, iw, ih, { w: 2.5 }); for (const q of tk) P.ln(q, { w: 2.5 }); if (ay.c) P.ln([[ix, iy], [ix, iy + ih]], { w: 3, c: ay.c }); // a full box with ticks pointing in, as Matlab draws it
   for (const v of o.vlines ?? []) if (v.t) P.txt(v.t, px(v.x) + (v.al === 'right' ? -12 : 12), iy + (v.at ?? 0.5) * ih, { s: 28, al: v.al ?? 'left', bg: 'rgba(255,255,255,.85)' });
   for (const v of o.hlines ?? []) if (v.t) P.txt(v.t, ix + (v.at ?? 0.02) * iw, py(v.y) - 12, { s: 28 });
   for (const n of o.notes ?? []) P.txt(n.t, px(n.x), py(n.y), { s: n.s ?? 29, al: n.al, c: n.c ?? INK, bg: 'rgba(255,255,255,.8)' });
   const leg = o.series.filter((s) => s.name); if (leg.length > (o.solo ? 0 : 1)) {
-    const at = o.legend ?? 'tr', lh = 41; let w = 0; x.font = `400 28px ${F}`; for (const s of leg) w = Math.max(w, s.name[0] === '$' ? set(x, s.name.slice(1), 28).w : x.measureText(s.name).width); w += 88; const h = leg.length * lh + 14, lx = at.includes('l') ? ix + 16 : at.includes('c') ? ix + (iw - w) / 2 : ix + iw - w - 12, ly = at.includes('b') ? iy + ih - h - 14 : iy + 12;
-    P.box(lx, ly, w, h, { fill: 'rgba(255,255,255,.92)', c: '#ddd6c6', w: 2, r: 6 }); leg.forEach((s, i) => { const q = ly + 30 + i * lh; if (s.kind !== 'dot') P.ln([[lx + 12, q - 8], [lx + 60, q - 8]], { c: s.c, w: 5, dash: s.dash }); if (s.kind === 'dot' || s.kind === 'both') mark(P, lx + 36, q - 8, s); P.txt(s.name, lx + 74, q + 2, { s: 28 }); });
+    const at = o.legend ?? 'tr', lh = 41; let w = 0; x.font = `400 28px ${P.font ?? F}`; for (const s of leg) w = Math.max(w, s.name[0] === '$' ? set(x, s.name.slice(1), 28).w : x.measureText(s.name).width); w += 88; const h = leg.length * lh + 14, lx = at.includes('l') ? ix + 16 : at.includes('c') ? ix + (iw - w) / 2 : ix + iw - w - 12, ly = at.includes('b') ? iy + ih - h - 14 : iy + 12;
+    P.box(lx, ly, w, h, { fill: 'rgba(255,255,255,.94)', w: 2 }); leg.forEach((s, i) => { const q = ly + 30 + i * lh; if (s.kind !== 'dot') P.ln([[lx + 12, q - 8], [lx + 60, q - 8]], { c: s.c, w: 5, dash: s.dash }); if (s.kind === 'dot' || s.kind === 'both') mark(P, lx + 36, q - 8, s); P.txt(s.name, lx + 74, q + 2, { s: 28 }); });
   }
 }
 function mark(P, X, Y, s) { const r = 10; if (s.mark === 'sq') P.box(X - r, Y - r, 2 * r, 2 * r, { fill: s.c, c: '#fff', w: 2.5 }); else if (s.mark === 'tri') P.ln([[X, Y - r - 3], [X + r + 2, Y + r], [X - r - 2, Y + r]], { fill: s.c, c: '#fff', w: 2.5, close: true }); else P.circ(X, Y, r, { fill: s.c, c: '#fff', w: 2.5 }); }

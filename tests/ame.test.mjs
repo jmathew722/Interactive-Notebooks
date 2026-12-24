@@ -19,3 +19,7 @@ test('every equation is valid LaTeX', () => {
   for (const c of book.chapters) for (const l of c.lessons) walk(l.pages ?? []);
   assert.ok(shown > 40, `${shown} display equations`); assert.ok(inline > 100, `${inline} inline`); assert.throws(() => svg('\\frac{a'));
 });
+test('A1 to A11 each have a Demo page right after the animation, and no contact details anywhere', () => {
+  for (const c of book.chapters) assert.equal(c.lessons[2].title === 'Demo', c.id !== 'exam', c.code);
+  const seen = JSON.stringify(book.chapters.map((c) => c.lessons.map((l) => l.pages))); assert.ok(!/@[a-z]+\.edu/i.test(seen));
+});

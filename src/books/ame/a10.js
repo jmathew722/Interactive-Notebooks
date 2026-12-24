@@ -1,27 +1,23 @@
 import { noise } from '../../engine/draw2d.js';
-import { INK, SOFT, BLUE, ORANGE, GREEN, RED, TEAL, GREY } from './figs.js';
+import { BLUE, ORANGE } from './figs.js';
+import { pendulumFig } from './drawings.js';
+import { encFig, cytron } from './wiring.js';
 import { pend, driven, swing, TQ, M10, D2R } from './model.js';
 const R = { id: 'R', label: 'Radius R', type: 'slider', min: 0.12, max: 0.35, step: 0.005, value: 0.2, fmt: (v) => v.toFixed(3) + ' m' }, l1 = { id: 'l1', label: 'Decay λ, shorted', type: 'slider', min: 0.3, max: 3, step: 0.05, value: 1, fmt: (v) => v.toFixed(2) + ' 1/s' }, l2 = { id: 'l2', label: 'Decay λ, open', type: 'slider', min: 0.05, max: 1, step: 0.05, value: 0.25, fmt: (v) => v.toFixed(2) + ' 1/s' }, w = { id: 'w', label: 'Drive frequency ω', type: 'slider', min: 1, max: 14, step: 0.1, value: 4, fmt: (v) => v.toFixed(1) + ' rad/s' };
 const sm = { id: 'full', label: 'Model', type: 'choice', options: ['small angle', 'full sin θ'], value: 0 };
-const fbd = { h: 440, draw(P) {
-  P.txt('(a)', 60, 40, { b: true }); P.arr(120, 110, 480, 110, { two: true, w: 3 }); P.arr(300, 420, 300, 30, { w: 3 }); P.txt('x', 490, 120, { it: true }); P.txt('y', 316, 40, { it: true }); P.circ(300, 110, 9, { fill: INK }); P.ln([[300, 110], [420, 280]], { w: 6 }); P.circ(420, 280, 18, { fill: '#d9b45a' }); P.txt('$m', 450, 290, { s: 36 }); P.txt('$R', 382, 192, { s: 38 }); P.arr(420, 300, 420, 400, { c: RED, w: 5 }); P.txt('$F_g', 440, 390, { s: 36, c: RED }); P.circ(300, 110, 76, { a0: 0.96, a1: Math.PI / 2, w: 3 }); P.txt('$\\theta', 316, 224, { s: 36 });
-  P.txt('(b)', 640, 40, { b: true }); const X = 800, Y = 190; P.circ(X, Y, 130, { fill: '#fff' }); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; P.x.save(); P.x.beginPath(); P.x.moveTo(X + 45 * Math.cos(a), Y + 45 * Math.sin(a)); P.x.arc(X, Y, 122, a, a + Math.PI / 24); P.x.lineTo(X + 45 * Math.cos(a + Math.PI / 24), Y + 45 * Math.sin(a + Math.PI / 24)); P.x.closePath(); P.x.fillStyle = INK; P.x.fill(); P.x.restore(); } P.circ(X, Y, 30, { fill: '#fff' }); P.box(764, 296, 34, 56, { fill: '#e9b0a4' }); P.box(804, 296, 34, 56, { fill: '#a9c3ec' }); P.txt('A', 781, 334, { al: 'center', b: true, s: 27 }); P.txt('B', 821, 334, { al: 'center', b: true, s: 27 });
-  const sq = (y, o, c) => { const p = []; for (let i = 0; i <= 60; i++) { const h = ((i + o) % 16) < 8 ? 1 : 0; p.push([900 + i * 4, y - 26 * h], [904 + i * 4, y - 26 * h]); } P.ln(p, { c, w: 4 }); }; sq(350, 0, BLUE); sq(410, 4, RED); P.txt('ch. B', 1100, 312, { al: 'center', s: 25 }); P.txt('ch. A', 860, 410, { al: 'right', s: 25 }); P.txt('466 counts', 968, 130, { s: 30, b: true }); P.txt('= one full turn', 968, 166, { s: 28 }); P.txt('1 count = 0.77°', 968, 202, { s: 28 });
-} };
 const trace = (v, lam, th0 = 45) => { if (v.full) return swing(v.R, lam, th0 * D2R, 6).filter((_, i) => i % 5 === 0).map(([t, a]) => [t, a / D2R]); const p = pend(v.R, lam), q = []; for (let t = 0; t <= 6; t += 0.02) q.push([t, th0 * Math.exp(-lam * t) * Math.cos(p.wd * t)]); return q; };
 const step = (p) => p.map(([t, a]) => [t, Math.round(a / (360 / 466)) * 360 / 466]);
-const T1 = [['Green', 'GND'], ['Blue', '5V'], ['Yellow', 'digital pin 8'], ['White', 'digital pin 9']];
 export const lessons = (open) => [open, { id: 'a10-r1', title: 'Part I: Response to an impulse', pages: [[
   ['p', 'Lift a pendulum, let go, and it swings back and forth while friction slowly wins. Any system with this kind of equation has a natural frequency and a damping ratio.'],
   ['eq', '\\frac{d^{2}y}{dt^{2}} + 2\\zeta\\omega_n\\,\\frac{dy}{dt} + \\omega_n^{2}\\,y = f(t)', '(1)', 'it rings at $\\omega_d = \\omega_n\\sqrt{1 - \\zeta^{2}}$'],
-  ['fig', { ...fbd, cap: '**Manual Fig. 1.** (a) Forces on the pendulum. (b) The encoder: two sensors on a striped wheel. Which one changes first tells you the direction.' }],
+  ['fig', { ...pendulumFig, cap: '**Manual Fig. 1.** (a) Forces on the pendulum. (b) The encoder: two sensors on a striped wheel. Which one changes first tells you the direction.' }],
   ['eq', 'm R^{2}\\ddot{\\theta} = -m g R\\sin\\theta - \\gamma R^{2}\\dot{\\theta}', '(2)'],
   ['eq', '\\ddot{\\theta} + \\frac{\\gamma}{m}\\,\\dot{\\theta} + \\frac{g}{R}\\,\\theta = 0', '(3)', 'for small angles, where $\\sin\\theta \\approx \\theta$'],
   ['eq', '\\theta(t) = \\theta_0\\,e^{-\\lambda t}\\cos(\\omega_d t)', '(4)', '$\\lambda = \\gamma/2m$ is the decay constant and $\\omega_d = \\sqrt{g/R - \\lambda^{2}}$ the ringing frequency'],
   ['eq2', ['\\omega_n = \\sqrt{\\frac{g}{R}}', '(5)'], ['\\zeta = \\frac{\\lambda}{\\omega_n}', '(6)']],
 ], [
   ['h', 'Condensed procedure'],
-  ['table', { cap: '**Manual Fig. 2.** Encoder wiring. A single jumper also joins the motor’s red and black wires.', head: ['Encoder wire', 'Arduino'], rows: T1 }],
+  ['fig', { ...encFig, cap: '**Manual Fig. 2.** Encoder wiring: green to GND, blue to 5V, yellow to pin 8, white to pin 9. A single jumper joins the motor’s red and black wires.' }],
   ['steps', ['Clamp the mount to the bench. Measure from the shaft to the center of the brass weight. The mass is 0.147 kg.', 'Wire the encoder. **Short** the red and black motor wires together.', 'Open the Part 1 Encoder code. In Manage Libraries install QuadratureEncoder and EnableInterrupt. Upload.', 'Serial Monitor at 9600: time (s), count, angle (degrees).', 'Let it hang still, press reset so that rest is 0°, and check that the angles look right.', 'Clear, reset, lift to about 45° and let go. Save the data as .txt.', 'Remove the shorting jumper and repeat. Save under another name.']],
   ['note', 'why', 'A motor turned by hand is a generator. With its wires joined, the current it makes flows freely and pushes back on the motion. This is electromagnetic braking. With the wires open there is no current, so only friction is left.'],
   ['p', 'The radius of gyration $R$ comes out a little different from your ruler reading, because the rod and hub have mass too.'],
@@ -37,9 +33,9 @@ export const lessons = (open) => [open, { id: 'a10-r1', title: 'Part I: Response
   ['p', 'Is $R$ reasonable? It should be close to the distance you measured with the ruler, usually slightly less because the rod’s mass sits closer to the shaft.'],
 ]] }, { id: 'a10-r3', title: 'Part II: Driven by a motor', pages: [[
   ['p', 'Now the motor pushes with a torque that swings like a sine wave. After a few cycles the pendulum settles into the motor’s rhythm, not its own.'],
-  ['fig', { h: 430, draw(P) { P.wiring({ u: { x: 30, y: 10, w: 240, title: 'Arduino UNO', fill: TEAL, right: ['GND', 'pin 3 (PWM)', 'pin 4'], left: [] }, c: { x: 440, y: 10, w: 330, title: 'Cytron MD10C', fill: '#d9d4c6', left: ['GND', 'PWM', 'DIR'], right: ['MOTOR A', 'MOTOR B', 'POWER +', 'POWER −'] }, m: { x: 920, y: 10, w: 220, title: 'Motor', fill: GREY, left: ['red', 'black'], h: 170 }, p: { x: 920, y: 204, w: 220, title: 'DC supply', fill: '#f0dcb0', left: ['+', '−'], h: 170 } }, [['u.GND', 'c.GND', INK], ['u.pin 3 (PWM)', 'c.PWM', '#7a4bc0'], ['u.pin 4', 'c.DIR', ORANGE], ['c.MOTOR A', 'm.red', '#c8402e'], ['c.MOTOR B', 'm.black', INK, 20], ['c.POWER +', 'p.+', '#c8402e', -30], ['c.POWER −', 'p.−', INK, -50]]); P.txt('The encoder stays wired as in Part I. Keep the kill switch in the supply line.', 590, 416, { al: 'center', s: 28 }); }, cap: '**Manual Fig. 3.** The H-bridge board sets the motor’s strength (PWM) and direction (DIR).' }],
+  ['fig', { ...cytron, cap: '**Manual Fig. 3.** The H-bridge board sets the motor’s strength (PWM) and direction (DIR).' }],
   ['steps', ['Unplug the USB cable. Wire the three signal leads, then the motor, then the supply with thick 20 gauge wire. Leave no stray strands.', 'Upload the Part 2 Power Modulation code. Turn on the supply and the pendulum starts to swing.', 'Serial Monitor: time, angle, torque (N·m), PWM strength. Check that they make sense.', 'Clear, reset, record a full run, save as .txt and send to your partner.']],
-  ['note', 'check', 'Step 3 and Fig. 3 say **5 V** DC for the motor supply, while the equipment list says **12 V**. Ask the instructor before switching on.'],
+  ['note', 'check', 'Step 3 and Fig. 3 say **5 V** DC for the motor supply, while the equipment list says **12 V**. The demo uses 5 V, so use that unless the instructor says otherwise.'],
 ], [
   ['eq', '\\ddot{\\theta} + \\frac{\\gamma}{m}\\,\\dot{\\theta} + \\frac{g}{R}\\,\\theta = \\frac{|\\tau_m|}{m R^{2}}\\,\\sin(\\omega t)', '(7)', 'peak motor torque $|\\tau_m| = 0.112$ N·m'],
   ['eq', '\\theta(t) = \\frac{|\\tau_m|\\,\\sin(\\omega t + \\phi)}{m R^{2}\\sqrt{(\\omega_n^{2} - \\omega^{2})^{2} + (2\\zeta\\omega_n\\omega)^{2}}}', '(8)', 'in radians'],
@@ -58,4 +54,4 @@ export const lessons = (open) => [open, { id: 'a10-r1', title: 'Part I: Response
   ['note', 'tip', 'Turn Δt into degrees with ω in rad/s: multiply ωΔt by 57.3. Measure Δt between matching upward zero crossings, where the lines are steepest.'],
   ['p', '**Equipment.** Blue pendulum apparatus, 20 gauge wires, jumper wires, Cytron MD10C driver board, C-clamp, ruler, DC supply with kill switch, Arduino UNO, USB cable.'],
 ]] }];
-void SOFT; void GREEN; void M10;
+ void M10;

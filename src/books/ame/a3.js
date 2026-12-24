@@ -1,25 +1,19 @@
 import { polyfit, noise } from '../../engine/draw2d.js';
-import { INK, SOFT, BLUE, ORANGE, GREEN, RED, TAN, GREY, sensorPin } from './figs.js';
+import { RED, BLUE, ORANGE } from './figs.js';
+import { sensorSpec, pitotRig } from './drawings.js';
 import { INH2O, RHO, sensor, pitot, jet } from './model.js';
 const D = { id: 'd', label: 'Nozzle bore', type: 'slider', min: 4, max: 8, step: 0.1, value: 5, fmt: (v) => v.toFixed(1) + ' mm' }, pk = { id: 'pk', label: 'Center ÷ average', type: 'slider', min: 1, max: 1.5, step: 0.01, value: 1.15, fmt: (v) => v.toFixed(2) };
 const QS = [4, 7, 9, 11, 13, 15, 16.5, 18, 20, 22, 23.5];
 export function data(v) { const n = noise(21); return QS.map((q) => { const u = jet(q, v.d) * v.pk, dp = RHO * u * u / 2; return { q, u, dp: dp * (1 + 0.012 * n()), V: sensor.V(dp) + 0.006 * n() }; }); }
-const setup = { h: 520, draw(P) {
-  P.box(500, 290, 250, 160, { fill: '#f7f2e4', r: 8 }); P.txt('manometer', 625, 486, { al: 'center', b: true, s: 29 }); P.curve((t) => [530 + 190 * t, 420 - 90 * t ** 2.2], 0, 1, 30, { c: '#d6402b', w: 9 }); P.txt('$P_2', 530, 330, { s: 28 }); P.txt('$P_1', 662, 330, { s: 28 });
-  P.box(170, 330, 130, 100, { fill: GREY, r: 12 }); P.txt('pressure', 235, 372, { al: 'center', s: 27 }); P.txt('sensor', 235, 402, { al: 'center', s: 27 }); P.arr(235, 430, 235, 492); P.txt('$V_{out}', 252, 484, { s: 32 });
-  const a = { c: BLUE, w: 7 }, b = { c: GREEN, w: 7 }; P.ln([[850, 70], [200, 70], [200, 330]], a); P.ln([[540, 70], [540, 290]], a); P.ln([[850, 110], [270, 110], [270, 330]], b); P.ln([[710, 110], [710, 290]], b); P.box(520, 56, 40, 28, { fill: '#fff', w: 3 }); P.box(690, 96, 40, 28, { fill: '#fff', w: 3 }); P.txt('T connectors', 625, 40, { al: 'center', s: 29 }); P.txt('$P_2$ (stagnation)', 214, 58, { s: 27, c: BLUE }); P.txt('$P_1$ (static)', 284, 148, { s: 27, c: '#0a6e53' });
-  P.box(850, 56, 170, 66, { fill: GREY, r: 8 }); P.box(980, 110, 40, 90, { fill: GREY }); P.txt('Pitot probe', 935, 38, { al: 'center', b: true, s: 29 }); P.arr(1000, 262, 1000, 208, { c: ORANGE, w: 6 }); P.txt('jet', 984, 246, { c: INK, s: 29, al: 'right' }); P.ln([[985, 270], [1015, 270], [1024, 340], [976, 340]], { close: true, fill: '#d9b45a' }); P.txt('nozzle', 965, 320, { al: 'right', s: 27 });
-  P.ln([[1000, 340], [1000, 400], [1080, 400], [1080, 380]], { w: 7, c: SOFT }); P.box(1052, 250, 56, 130, { fill: '#fff', r: 6 }); P.circ(1080, 320, 13, { fill: RED, c: null }); P.txt('rotameter', 1158, 236, { al: 'right', s: 26, b: true }); P.arr(1150, 440, 1086, 440); P.txt('compressed air', 1150, 486, { al: 'right', s: 28 }); P.ln([[1080, 440], [1080, 396]], { w: 7, c: SOFT });
-} };
 export const lessons = (open) => [open, { id: 'a3-r1', title: 'Part I: Pressure sensor and Pitot probe', pages: [[
   ['p', 'Two jobs at once. Calibrate a cheap electronic pressure sensor against a manometer, and use the same readings to measure the speed of an air jet.'],
-  ['fig', { ...sensorPin, cap: '**Manual Fig. 1.** Sensor pin-out, seen from the side with the pressure ports, with the pin 1 mark at the upper left.' }],
+  ['fig', { ...sensorSpec(), cap: '**Manual Fig. 1.** Sensor pin-out, seen from the side with the pressure ports, with the pin 1 mark at the upper left.' }],
   ['eq', '\\Delta P = a\\,V_{out} + b', '(1)', '$a$ is one over the sensitivity, $k = 1/a$ (V/Pa), and $b$ is the offset'],
   ['eq', '\\langle u \\rangle = \\frac{Q}{A}', '(2)', 'average speed is flow rate over nozzle area'],
   ['eq', 'u = \\sqrt{\\frac{2\\,\\Delta P}{\\rho_A}}', '(3)', 'Bernoulli: speed at the probe tip, from $\\Delta P = P_2 - P_1$ and the air density $\\rho_A$'],
   ['note', 'caution', 'Swapping +5 V and ground burns out the sensor. Wire it with the breadboard off and have someone check it before you switch on.'],
 ], [
-  ['fig', { ...setup, cap: '**Manual Fig. 2.** Each side of the Pitot probe feeds both the manometer and the sensor, through a T connector.' }],
+  ['fig', { ...pitotRig, cap: '**Manual Fig. 2.** Each side of the Pitot probe feeds both the manometer and the sensor, through a T connector.' }],
   ['h', 'Condensed procedure'],
   ['steps', ['Board off. Measure the nozzle with calipers. Use the **inner** diameter for the area $A$, because that is where the air goes.', 'Sketch and build Fig. 2. Note the color of the wire on each pin. Pin 1 to +5 V, pin 2 to ground.', 'Read pin 3 to ground on the Keysight precision DMM.', 'Clamp the nozzle facing up, with the probe facing it, centered, about 1 cm away.', 'Zero the manometer. Crack the needle valve and check that bead, fluid and voltage all move. Close it.', 'Record $Q$, ΔP and $V_{out}$ for at least 8 flows that span 0 to 1 in. H₂O. Read the bead at its center and use the calibration sheet.', 'Go above 1 in. H₂O and watch the voltage. Then put everything away, leaving 3 tubes on each T.']],
 ]] }, { id: 'a3-r2', title: 'Results: the calibration line', pages: [[
@@ -43,4 +37,4 @@ export const lessons = (open) => [open, { id: 'a3-r1', title: 'Part I: Pressure 
   ['h', 'Equipment'],
   ['p', 'Breadboard and wires; Keysight 34465A DMM with banana-to-grabber cables; Extech DMM; pressure sensor 1 INCH-D-4V; Dwyer Mark II 25 inclined manometer; Pitot probe; rotameter with brass nozzle; two T connectors with tubing; lab stand with two beaker clamps; calipers.'],
 ]] }];
-void INK; void TAN;
+

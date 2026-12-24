@@ -1,6 +1,6 @@
 // Laboratory furniture shared by the mechanics notebooks: arrows, beads, rulers, live graphs, carts and start plates.
 import * as THREE from 'three';
-import { V, clamp } from './stage.js';
+import { V, clamp, PLAIN } from './stage.js';
 import { INK } from './ink.js';
 export const TAU = Math.PI * 2;
 const up = (st, m) => { st.tickers.push(() => { m.visible = st.u.rise.value > 0.95 && m.userData.on !== false; }); return m; };
@@ -22,7 +22,7 @@ export function vector(st, color, o = {}) {
 export function words(st, text, o = {}) {
   const w = o.w ?? 1, h = o.h ?? 0.38, k = 170, c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false })); m.renderOrder = 6; let last;
-  m.say = (s) => { if (s === last) return; last = s; x.clearRect(0, 0, c.width, c.height); x.font = `600 ${(o.size ?? 0.3) * k}px Caveat`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(250,247,238,.92)'; x.lineWidth = 0.055 * k; x.strokeText(s, c.width / 2, c.height / 2); x.fillStyle = o.color ?? INK; x.fillText(s, c.width / 2, c.height / 2); t.needsUpdate = true; }; m.say(text); if (o.at) m.position.set(...o.at); (o.in ?? st.group).add(m); st.disposables.push(t); st.tickers.push((dt, cam) => { if (cam && !o.in) m.quaternion.copy(st.group.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(cam.quaternion)); }); if (!o.keep) up(st, m); return m;
+  m.say = (s) => { if (s === last) return; last = s; x.clearRect(0, 0, c.width, c.height); x.font = o.math ? `italic 700 ${(o.size ?? 0.3) * k}px "Times New Roman", "Liberation Serif", serif` : st.look === 'plain' ? `700 ${(o.size ?? 0.3) * 0.78 * k}px ${PLAIN}` : `600 ${(o.size ?? 0.3) * k}px Caveat`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(250,247,238,.92)'; x.lineWidth = (st.look === 'plain' ? 0.04 : 0.055) * k; x.strokeText(s, c.width / 2, c.height / 2); x.fillStyle = o.color ?? INK; x.fillText(s, c.width / 2, c.height / 2); t.needsUpdate = true; }; m.say(text); if (o.at) m.position.set(...o.at); (o.in ?? st.group).add(m); st.disposables.push(t); st.tickers.push((dt, cam) => { if (cam && !o.in) m.quaternion.copy(st.group.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(cam.quaternion)); }); if (!o.keep) up(st, m); return m;
 }
 /** A long paper ruler lying on a bench edge. */
 export function ruler(st, len, from, to, step, o = {}) {
@@ -30,16 +30,16 @@ export function ruler(st, len, from, to, step, o = {}) {
 }
 /** A graph drawn by hand as the figure moves. plot({ lines:[{pts,color,dash,fill}], dots:[[x,y,color]], marks:[[x,label]] }) */
 export function graph(st, w, h, o) {
-  const L = 0.42, B = 0.36, T = 0.34, Rr = 0.16; let d = { lines: [] }, n = 0, acc = 0, dirty = true; const a = { x0: 0, y0: 0, ...o };
+  const plain = st.look === 'plain', FF = plain ? PLAIN : '"Source Serif 4"', L = 0.42, B = 0.36, T = 0.34, Rr = 0.16; let d = { lines: [] }, n = 0, acc = 0, dirty = true; const a = { x0: 0, y0: 0, ...o };
   const c = st.card(w, h, (x, W, H) => {
     const X = (v) => L + (W - L - Rr) * (v - a.x0) / (a.x1 - a.x0), Y = (v) => H - B - (H - B - T) * (v - a.y0) / (a.y1 - a.y0); x.lineCap = x.lineJoin = 'round'; x.textAlign = 'left';
-    x.strokeStyle = '#d9cfb6'; x.lineWidth = 0.009; for (let q = a.x0; q <= a.x1 + 1e-6; q += a.dx) { x.beginPath(); x.moveTo(X(q), T); x.lineTo(X(q), H - B); x.stroke(); } for (let q = a.y0; q <= a.y1 + 1e-6; q += a.dy) { x.beginPath(); x.moveTo(L, Y(q)); x.lineTo(W - Rr, Y(q)); x.stroke(); }
-    x.fillStyle = INK; x.font = '700 0.16px "Source Serif 4"'; x.fillText(a.title, 0.1, 0.22); x.font = '400 0.125px "Source Serif 4"'; x.fillStyle = '#55565e'; x.textAlign = 'center'; for (let q = a.x0; q <= a.x1 + 1e-6; q += a.dx * (a.sx ?? 1)) x.fillText(String(+q.toFixed(2)), X(q), H - B + 0.16); x.textAlign = 'right'; for (let q = a.y0; q <= a.y1 + 1e-6; q += a.dy * (a.sy ?? 1)) x.fillText(String(+q.toFixed(2)), L - 0.06, Y(q) + 0.045); x.font = 'italic 400 0.13px "Source Serif 4"'; x.fillText(a.xl ?? 'time (s)', W - Rr, H - 0.06);
+    x.strokeStyle = plain ? '#dedede' : '#d9cfb6'; x.lineWidth = 0.009; for (let q = a.x0; q <= a.x1 + 1e-6; q += a.dx) { x.beginPath(); x.moveTo(X(q), T); x.lineTo(X(q), H - B); x.stroke(); } for (let q = a.y0; q <= a.y1 + 1e-6; q += a.dy) { x.beginPath(); x.moveTo(L, Y(q)); x.lineTo(W - Rr, Y(q)); x.stroke(); }
+    x.fillStyle = INK; x.font = `700 0.16px ${FF}`; x.fillText(a.title, 0.1, 0.22); x.font = `400 0.125px ${FF}`; x.fillStyle = plain ? INK : '#55565e'; x.textAlign = 'center'; for (let q = a.x0; q <= a.x1 + 1e-6; q += a.dx * (a.sx ?? 1)) x.fillText(String(+q.toFixed(2)), X(q), H - B + 0.16); x.textAlign = 'right'; for (let q = a.y0; q <= a.y1 + 1e-6; q += a.dy * (a.sy ?? 1)) x.fillText(String(+q.toFixed(2)), L - 0.06, Y(q) + 0.045); x.font = `${plain ? '' : 'italic '}400 0.13px ${FF}`; x.fillText(a.xl ?? 'time (s)', W - Rr, H - 0.06);
     x.save(); x.beginPath(); x.rect(L - 0.03, T - 0.04, W - L - Rr + 0.08, H - B - T + 0.08); x.clip();
     for (const l of d.lines) { if (!l.pts.length) continue; if (l.fill) { x.fillStyle = l.fill; x.beginPath(); x.moveTo(X(l.pts[0][0]), Y(0)); for (const p of l.pts) x.lineTo(X(p[0]), Y(p[1])); x.lineTo(X(l.pts.at(-1)[0]), Y(0)); x.fill(); } x.strokeStyle = l.color; x.lineWidth = l.w ?? 0.04; x.setLineDash(l.dash ? [0.06, 0.07] : []); x.beginPath(); l.pts.forEach((p, i) => (i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1])))); x.stroke(); }
     x.setLineDash([]); for (const [p, q, col] of d.dots ?? []) { x.fillStyle = col; x.beginPath(); x.arc(X(p), Y(q), 0.065, 0, 7); x.fill(); } x.restore();
-    x.strokeStyle = INK; x.lineWidth = 0.022; x.beginPath(); x.moveTo(L, T - 0.03); x.lineTo(L, H - B); x.lineTo(W - Rr, H - B); x.stroke(); if (a.y0 < 0) { x.lineWidth = 0.014; x.beginPath(); x.moveTo(L, Y(0)); x.lineTo(W - Rr, Y(0)); x.stroke(); }
-    for (const [p, q, t, col] of d.notes ?? []) { x.font = '600 0.23px Caveat'; x.textAlign = 'center'; x.fillStyle = col ?? INK; x.fillText(t, X(p), Y(q)); }
+    x.strokeStyle = INK; x.lineWidth = 0.022; x.beginPath(); x.moveTo(L, T - 0.03); x.lineTo(L, H - B); x.lineTo(W - Rr, H - B); if (plain) { x.lineTo(W - Rr, T - 0.03); x.closePath(); } x.stroke(); if (a.y0 < 0) { x.lineWidth = 0.014; x.beginPath(); x.moveTo(L, Y(0)); x.lineTo(W - Rr, Y(0)); x.stroke(); }
+    for (const [p, q, t, col] of d.notes ?? []) { x.font = plain ? `0.17px ${PLAIN}` : '600 0.23px Caveat'; x.textAlign = 'center'; x.fillStyle = col ?? INK; x.fillText(t, X(p), Y(q)); }
   }, { at: o.at, res: o.res ?? 150 });
   if (o.legs !== false) for (const s of [-1, 1]) st.box(0.11, o.at[1] - h / 2 + 0.25 - (o.floor ?? 0), 0.09, { at: [o.at[0] + s * w * 0.36, o.floor ?? 0, o.at[2] - 0.09] });
   c.say('0'); st.tickers.push((dt) => { acc += dt; if (dirty && acc > 0.045) { acc = 0; dirty = false; c.say(String(++n)); } });
@@ -55,7 +55,7 @@ export function cart(st, o = {}) {
 export function weight(st, o = {}) { const g = new THREE.Group(); (o.in ?? st.group).add(g); const b = st.box(0.7, 0.6, 0.6, { in: g, color: o.color ?? '#efe2bd' }), c = st.card(0.62, 0.3, (x, W, H, t) => { x.fillStyle = INK; x.textAlign = 'center'; x.font = '700 0.21px "Source Serif 4"'; x.fillText(t, W / 2, 0.22); }, { in: g, at: [0, 0.3, 0.306] }); g.size = (k) => { b.scale.setScalar(k); c.position.set(0, 0.3 * k, 0.303 * k + 0.004); c.scale.setScalar(Math.max(0.8, k)); }; g.say = (t) => c.say(t); return g; }
 /** A wooden plate to press. */
 export function plate(st, text, at, onTap) {
-  const g = new THREE.Group(); g.position.set(...at); st.group.add(g); st.box(1.35, 0.16, 0.62, { in: g, color: '#e9a99c' }); const c = st.card(1.2, 0.46, (x, W, H, t) => { x.fillStyle = INK; x.textAlign = 'center'; let q = 0.27; do { x.font = `700 ${q}px "Source Serif 4"`; q -= 0.01; } while (x.measureText(t).width > W - 0.12); x.textBaseline = 'middle'; x.fillText(t, W / 2, H / 2); }, { in: g, at: [0, 0.175, 0] }); c.rotation.x = -Math.PI / 2; c.say(text); let k = 0; st.handle(g, { onTap: () => { k = 1; onTap(); } }); st.tickers.push((dt) => { k = Math.max(0, k - dt * 5); g.position.y = at[1] - Math.sin(k * Math.PI) * 0.07; }); g.say = (t) => c.say(t); return g;
+  const g = new THREE.Group(); g.position.set(...at); st.group.add(g); st.box(1.35, 0.16, 0.62, { in: g, color: '#e9a99c' }); const c = st.card(1.2, 0.46, (x, W, H, t) => { x.fillStyle = INK; x.textAlign = 'center'; let q = 0.27; do { x.font = `700 ${q}px ${st.look === 'plain' ? PLAIN : '"Source Serif 4"'}`; q -= 0.01; } while (x.measureText(t).width > W - 0.12); x.textBaseline = 'middle'; x.fillText(t, W / 2, H / 2); }, { in: g, at: [0, 0.175, 0] }); c.rotation.x = -Math.PI / 2; c.say(text); let k = 0; st.handle(g, { onTap: () => { k = 1; onTap(); } }); st.tickers.push((dt) => { k = Math.max(0, k - dt * 5); g.position.y = at[1] - Math.sin(k * Math.PI) * 0.07; }); g.say = (t) => c.say(t); return g;
 }
 /** An invisible block that makes small things easy to grab. */
 export function grab(obj, w, h, d, y = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial()); m.position.y = y; m.visible = false; obj.add(m); return m; }

@@ -1,12 +1,9 @@
 import { polyfit, noise } from '../../engine/draw2d.js';
-import { INK, SOFT, BLUE, ORANGE, RED, TAN } from './figs.js';
+import { BLUE, ORANGE } from './figs.js';
+import { panelFig } from './drawings.js';
 import { PV, pvPoint, pvEff } from './model.js';
 const LOADS = Array.from({ length: 13 }, (_, i) => i * 200);
-const e1 = { id: 'e1', label: 'Light at 100 V', type: 'slider', min: 150, max: 400, step: 10, value: 250, fmt: (v) => v + ' W/m²' }, e2 = { id: 'e2', label: 'Light at 125 V', type: 'slider', min: 400, max: 800, step: 10, value: 500, fmt: (v) => v + ' W/m²' }, mod = { id: 'm', label: 'Panel model', type: 'choice', options: ['source + Rs (manual)', 'real solar cell'], value: 1 };
-const circ = { h: 400, draw(P) {
-  P.box(130, 30, 330, 300, { dash: [12, 9], w: 2.5, c: SOFT }); P.box(860, 30, 230, 300, { dash: [12, 9], w: 2.5, c: SOFT }); P.txt('Solar panel', 295, 372, { al: 'center', b: true, s: 32 }); P.txt('Load box', 975, 372, { al: 'center', b: true, s: 32 });
-  P.ln([[300, 90], [300, 60], [980, 60], [980, 90]]); P.res(300, 90, 300, 190); P.txt('$R_S', 246, 152, { al: 'right', s: 36 }); P.batt(300, 190, 300, 280); P.txt('$V_{OC}', 246, 246, { al: 'right', s: 36 }); P.ln([[300, 280], [300, 300]]); P.res(980, 90, 980, 270, { vary: true }); P.txt('$R_L', 1022, 190, { s: 36 }); P.ln([[980, 270], [980, 300]]); P.ln([[300, 300], [480, 300]]); P.meter(480, 300, 600, 300, 'A', '#fbe9c9'); P.ln([[600, 300], [980, 300]]); P.txt('$I_{out}', 540, 252, { al: 'center', s: 36 }); P.meter(720, 60, 720, 300, 'V', '#fbe9c9'); P.txt('$V_{out}', 672, 192, { al: 'right', s: 36 }); P.dot(720, 60); P.dot(720, 300);
-} };
+const e1 = { id: 'e1', label: 'Light at 100 V', type: 'slider', min: 80, max: 200, step: 5, value: 120, fmt: (v) => v + ' W/m²' }, e2 = { id: 'e2', label: 'Light at 125 V', type: 'slider', min: 150, max: 400, step: 10, value: 200, fmt: (v) => v + ' W/m²' }, mod = { id: 'm', label: 'Panel model', type: 'choice', options: ['source + Rs (manual)', 'real solar cell'], value: 1 };
 const vs = (g) => (v) => { const n = noise(31), set = (E, s) => LOADS.map((R) => { const q = pvPoint(E, R, v.m === 1); return [R, g(E, R, q) * (1 + s * n())]; }); return [set(v.e1, 0.012), set(v.e2, 0.012)]; };
 const V = vs((E, R, q) => q.v), N = vs((E, R, q) => 100 * q.v * q.i / (E * PV.area));
 const inv = { id: 'off', label: 'Lamp offset', type: 'slider', min: 0, max: 20, step: 1, value: 0, fmt: (v) => v + ' cm' };
@@ -14,7 +11,7 @@ const RR = [45, 50, 55, 60, 65, 70, 75, 80, 85, 90], irr = (r, K, off) => K / (r
 const logs = (s) => s.map((p) => [Math.log10(p[0]), Math.log10(p[1])]);
 export const lessons = (open) => [open, { id: 'a5-r1', title: 'Part I: Efficiency against load', pages: [[
   ['p', 'A halogen lamp plays the sun. The panel’s power goes into a load resistor you can change. Too small or too large a load wastes most of what the panel could give. Somewhere between is a best value.'],
-  ['fig', { ...circ, cap: '**Manual Fig. 1.** The panel is a source $V_{OC}$ behind an internal resistance $R_S$. The arrow marks $R_L$ as variable.' }],
+  ['fig', { ...panelFig, cap: '**Manual Fig. 1.** The panel is a source $V_{OC}$ behind an internal resistance $R_S$. The arrow marks $R_L$ as variable.' }],
   ['eq', '\\eta = \\frac{I_{out}\\,V_{out}}{E_0\\,A_{panel}}', '(1)', 'electrical power out over light power in'],
   ['eq', 'R_S = \\frac{V_{OC}}{I_{SC}}', '', 'from the open-circuit voltage and short-circuit current'],
   ['table', { cap: '**Connections.** Swapping the two meters blows a fuse.', head: ['From', 'To'], rows: [['Panel red', 'load box red'], ['Panel black', 'ammeter COM'], ['Ammeter 200 mA port', 'load box black'], ['Voltmeter V port', 'load box black (stacked)'], ['Voltmeter COM', 'load box red (stacked)']] }],
@@ -22,7 +19,7 @@ export const lessons = (open) => [open, { id: 'a5-r1', title: 'Part I: Efficienc
 ], [
   ['h', 'Condensed procedure'],
   ['steps', ['Measure the panel for its area $A_{panel}$. Check the load box with a DMM from 0 to 2000 Ω.', 'Wire it up as shown: one Extech on 20 V DC, the other on 200 mA.', 'Pyranometer to CH1 of the LabQuest. Record the lamp-to-panel distance.', 'Variac to **100 V**. Put the pyranometer in the middle of the panel, dome up, and record $E_0$. Then take it off.', 'Load at 0 Ω: record $I_{SC}$. Unplug one stacked pair: record $V_{OC}$.', 'Reconnect. Record $V$ and $I$ every 200 Ω from 0 to 2400 Ω.', 'Repeat it all at **125 V** without moving anything.']],
-  ['table', { cap: '**Table 1.** Fill one for each lamp setting. Expected values use the settings on the next spread.', head: ['$R_L$ (Ω)', '$I_{out}$, $V_{out}$ read', 'expected $I$ (mA)', 'expected $V$ (V)'], s: 27, w: [1.3, 1.4, 1.3, 1.3], rows: [...LOADS.map((R) => { const q = pvPoint(250, R, true); return [R ? String(R) : '0 (short)', '', (q.i * 1000).toFixed(1), q.v.toFixed(1)]; }), ['∞ (open)', '', '0', PV.voc(250).toFixed(1)]] }],
+  ['table', { cap: '**Table 1.** Fill one for each lamp setting. Expected values use the settings on the next spread.', head: ['$R_L$ (Ω)', '$I_{out}$, $V_{out}$ read', 'expected $I$ (mA)', 'expected $V$ (V)'], s: 27, w: [1.3, 1.4, 1.3, 1.3], rows: [...LOADS.map((R) => { const q = pvPoint(120, R, true); return [R ? String(R) : '0 (short)', '', (q.i * 1000).toFixed(1), q.v.toFixed(1)]; }), ['∞ (open)', '', '0', PV.voc(120).toFixed(1)]] }],
 ]] }, { id: 'a5-r2', title: 'Results: voltage and efficiency', pages: [[
   ['plot', { h: 640, spec: (v) => { const [a, b] = V(v); return { x: { min: 0, max: 2500, step: 500, label: 'load resistance, $R_L$ (Ω)' }, y: { min: 0, max: 25, step: 5, label: 'output voltage, $V_{out}$ (V)' }, legend: 'br', series: [{ name: `${v.e1} W/m²`, kind: 'both', c: BLUE, pts: a, w: 3.5 }, { name: `${v.e2} W/m²`, kind: 'both', mark: 'sq', c: ORANGE, pts: b, w: 3.5 }] }; }, cap: '**Deliverable 1.** Output voltage against load. The drop at small loads is called **voltage droop**.' }],
   ['ctl', [e1, e2, mod]],
@@ -30,7 +27,7 @@ export const lessons = (open) => [open, { id: 'a5-r1', title: 'Part I: Efficienc
 ], [
   ['plot', { h: 640, spec: (v) => { const [a, b] = N(v), top = Math.max(...a.map((p) => p[1]), ...b.map((p) => p[1])), st = top > 4 ? 1 : 0.5; return { x: { min: 0, max: 2500, step: 500, label: 'load resistance, $R_L$ (Ω)' }, y: { min: 0, max: Math.ceil(top * 1.3 / st) * st, step: st, label: 'efficiency, η (%)' }, legend: 'tr', series: [{ name: `${v.e1} W/m²`, kind: 'both', c: BLUE, pts: a, w: 3.5 }, { name: `${v.e2} W/m²`, kind: 'both', mark: 'sq', c: ORANGE, pts: b, w: 3.5 }], vlines: [{ x: PV.rs(v.e1), c: BLUE, t: '$R_S', at: 0.95 }, { x: PV.rs(v.e2), c: ORANGE, t: '$R_S', at: 0.95, al: 'right' }] }; }, cap: '**Deliverable 2.** Efficiency against load, with a vertical line at each $R_S = V_{OC}/I_{SC}$.' }],
   ['table', { head: ['', (v) => `${v.e1} W/m²`, (v) => `${v.e2} W/m²`], w: [1.6, 1, 1], rows: (v) => { const best = (E) => { let m = [0, 0]; for (let R = 50; R < 2500; R += 10) { const n = pvEff(E, R, v.m === 1); if (n > m[1]) m = [R, n]; } return m; }; const a = best(v.e1), b = best(v.e2); return [['$V_{OC}$', PV.voc(v.e1).toFixed(1) + ' V', PV.voc(v.e2).toFixed(1) + ' V'], ['$I_{SC}$', (PV.isc(v.e1) * 1000).toFixed(1) + ' mA', (PV.isc(v.e2) * 1000).toFixed(1) + ' mA'], ['$R_S$', PV.rs(v.e1).toFixed(0) + ' Ω', PV.rs(v.e2).toFixed(0) + ' Ω'], ['Best load', a[0] + ' Ω', b[0] + ' Ω'], ['Best efficiency', (a[1] * 100).toFixed(1) + '%', (b[1] * 100).toFixed(1) + '%']]; } }],
-  ['note', 'expect', 'Efficiency peaks when the load is close to $R_S$. That is **impedance matching**. Brighter light gives more current, so $R_S$ is smaller and the peak moves left. The size of the peak depends on your panel. The panel here is invented: 0.03 m², about 20 V and 25 mA at 300 W/m².'],
+  ['note', 'expect', 'Efficiency peaks when the load is close to $R_S$. That is **impedance matching**. Brighter light gives more current, so $R_S$ is smaller and the peak moves left. The size of the peak depends on your panel. The panel here is invented: 0.03 m². At 116 W/m² it gives 9.7 mA and 18.6 V, close to the 9.7 mA and 19 V seen in the demo.'],
 ]] }, { id: 'a5-r3', title: 'Part II: Distance and light', pages: [[
   ['p', 'Put the load box and panel aside. Move the pyranometer closer to the lamp and see how the light grows.'],
   ['steps', ['Center the pyranometer under the lamp on the lab jack. Variac to **90 V**.', 'Record irradiance at 8 or more distances, from about 90 cm down to half that or less. Use the wooden blocks for height.', 'Repeat at **110 V**.', 'Turn the variac to zero, then off. Disconnect everything.']],
@@ -45,4 +42,4 @@ export const lessons = (open) => [open, { id: 'a5-r1', title: 'Part I: Efficienc
   ['check', ['Voltage against load for both light levels, points joined by lines (‘-o’ and ‘-*’), legend in W/m².', 'Efficiency against load, same style, with a line at each $R_S$.', 'Irradiance against distance, linear axes, both settings.', 'log against log with linear fits. Comment on the slopes in the caption.', 'Say how brightness was controlled. Use “voltage droop” and “impedance matching” correctly.', 'Joint report with A6: 8 pages at most.']],
   ['p', '**Equipment.** Vernier pyranometer PYR-BTA, load box, solar panel, BK Precision variac, halogen lamp (GE 90 W PAR 38), scissor lift, meter stick, 2 Extech DMMs, Keysight DMM, banana cables.'],
 ]] }];
-void INK; void RED; void TAN;
+

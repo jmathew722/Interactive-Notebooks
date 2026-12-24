@@ -1,14 +1,17 @@
 import { noise } from '../../engine/draw2d.js';
-import { INK, SOFT, BLUE, ORANGE, GREEN, RED, breadboard, breadCap } from './figs.js';
+import { INK, BLUE, ORANGE, breadboard, breadCap } from './figs.js';
+import { rcFig } from './drawings.js';
+import { tek } from './parts.js';
 import { rc } from './model.js';
 const C = 33e-9, FS = [1, 2, 5, 8, 10, 12, 15, 20], VIN = 10, DEG = 180 / Math.PI;
 const fr = { id: 'f', label: 'Frequency', type: 'slider', min: 1, max: 20, step: 0.1, value: 8.5, fmt: (v) => v.toFixed(1) + ' kHz' }, Rr = { id: 'R', label: 'Resistor', type: 'choice', options: ['1 kΩ', '2 kΩ'], value: 0 };
 const ax = { id: 'ax', label: 'Horizontal axis', type: 'choice', options: ['frequency f', 'ωRC (collapsed)'], value: 0 };
 const RD = { id: 'rd', label: 'Your resistance', type: 'slider', min: 400, max: 1500, step: 4, value: 824, fmt: (v) => v + ' Ω' };
-const circ = { h: 400, draw(P) { P.ln([[300, 90], [300, 60], [560, 60], [560, 80]]); P.meter(300, 90, 300, 330, '~'); P.ln([[300, 330], [300, 350], [560, 350], [560, 330]]); P.res(560, 80, 560, 200); P.cap(560, 200, 560, 330); P.dot(560, 200); P.ln([[560, 200], [700, 200]]); P.dot(708, 200, true); P.gnd(560, 350); P.txt('$V_{in}(t)', 236, 222, { al: 'right', s: 38 }); P.txt('$V_{out}(t)', 730, 212, { s: 38 }); P.txt('$R', 510, 152, { al: 'right', s: 40 }); P.txt('$C', 510, 278, { al: 'right', s: 40 }); P.txt('CH1 reads here', 300, 34, { al: 'center', s: 27, c: SOFT }); P.txt('CH2 reads here', 730, 160, { s: 27, c: SOFT }); P.txt('C = 0.033 µF', 840, 290, { s: 32 }); P.txt('R = 1 kΩ, then 2 kΩ', 840, 335, { s: 32 }); } };
-const screen = { h: 640, live: true, draw(P, W, h, v) {
-  const R = v.R ? 2000 : 1000, f = v.f * 1000, m = rc.mag(f, R, C), lag = rc.lag(f, R, C), dt = lag / (2 * Math.PI * f) * 1e6, per = 9, a0 = 0.5; P.scope(40, 0, W - 80, 560, { traces: [{ c: '#f2d13a', f: (t) => 2.5 * Math.sin((t - a0) / per * 2 * Math.PI) }, { c: '#35c9d6', f: (t) => 2.5 * m * Math.sin((t - a0) / per * 2 * Math.PI - lag) }], cursors: [a0, a0 + per * lag / (2 * Math.PI)], notes: [[`Δ ${dt.toFixed(2)} µs`, 9.7, 0.65, '#ff9a4a', 'right'], ['CH1 amplitude 10.0 V', 0.3, 7.7, '#f2d13a'], [`CH2 amplitude ${(10 * m).toFixed(2)} V`, 9.7, 7.7, '#35c9d6', 'right']] });
-  P.txt(`one period = ${(1e6 / f).toFixed(1)} µs      phase = 360 f Δt = ${(lag * DEG).toFixed(1)}°      f / f_c`.replace(' f_c', ' cut-off') + ` = ${(f / rc.fc(R, C)).toFixed(2)}`, W / 2, 614, { al: 'center', s: 31 });
+const TD = [1, 2, 4, 10, 20, 40, 100, 200], eng = (q, u) => (Math.abs(q) >= 1 || q === 0 ? q.toFixed(3) + ' ' + u : (q * 1000).toFixed(1) + ' m' + u);
+const screen = { h: 660, live: true, draw(P, W, h, v) { // laid out like the bench scope: trigger in the middle, cursor a on CH1 and b on CH2
+  const R = v.R ? 2000 : 1000, f = v.f * 1000, T = 1e6 / f, m = rc.mag(f, R, C), lag = rc.lag(f, R, C), dt = lag / (2 * Math.PI * f) * 1e6, d = TD.find((q) => T / q <= 10), w = 2 * Math.PI * d / T, vb = 5 * Math.sin(lag);
+  tek(P, 60, 0, W - 120, 600, { traces: [{ f: (t) => 2.5 * Math.sin((t - 5) * w) }, { c: '#3fd4e8', f: (t) => 2.5 * m * Math.sin((t - 5) * w - lag) }], cursors: [5, 5 + dt / d], read: [['a', '0.000 s', '0.000 V'], ['b', dt.toFixed(2) + ' µs', eng(vb, 'V')], ['Δ', dt.toFixed(2) + ' µs', eng(vb, 'V')]], ch: ['2.00 V', '2.00 V'], time: d + '.0 µs / div', trig: '1  ∫  0.00 V', rows: [['Amplitude, CH1', '10.0 V'], ['Amplitude, CH2', (10 * m).toFixed(2) + ' V']], head: ['', 'Value'] });
+  P.txt(`one period = ${T.toFixed(1)} µs      phase = 360 f Δt = ${(lag * DEG).toFixed(1)}°      f ÷ cut-off = ${(f / rc.fc(R, C)).toFixed(2)}`, W / 2, 646, { al: 'center', s: 28 });
 } };
 const sim = (R, seed) => { const n = noise(seed); return FS.map((k) => ({ f: k * 1000, V: VIN * rc.mag(k * 1000, R, C) * (1 + 0.012 * n()), p: rc.lag(k * 1000, R, C) + 0.015 * n() })); }, d1 = sim(1000, 4), d2 = sim(2000, 9), wrc = (f, R) => 2 * Math.PI * f * R * C;
 const two = (y, th, scale) => (v) => { const col = v.ax === 1, X = (q, R) => (col ? wrc(q, R) : q / 1000), s = [{ name: 'R = 1 kΩ, simulated', kind: 'dot', c: BLUE, pts: d1.map((q) => [X(q.f, 1000), y(q, col)]) }, { name: 'R = 2 kΩ, simulated', kind: 'dot', mark: 'sq', c: ORANGE, pts: d2.map((q) => [X(q.f, 2000), y(q, col)]) }]; if (col) s.push({ name: 'theory', c: INK, f: (w) => th(w, true) }); else s.push({ name: 'theory, 1 kΩ', c: BLUE, f: (f) => th(wrc(f * 1000, 1000)) }, { name: 'theory, 2 kΩ', c: ORANGE, dash: [16, 10], f: (f) => th(wrc(f * 1000, 2000)) }); return { x: col ? { min: 0, max: 9, step: 1, label: 'dimensionless frequency, $\\omega RC$' } : { min: 0, max: 21, step: 5, label: 'frequency, $f$ (kHz)' }, series: s, ...scale(col) }; };
@@ -16,7 +19,7 @@ const amp = two((q, c) => (c ? q.V / VIN : q.V), (w, c) => (c ? 1 : VIN) / Math.
 const tab = (R) => (R === 1000 ? d1 : d2).slice().reverse().map((q) => [String(q.f / 1000), '', (10 * rc.mag(q.f, R, C)).toFixed(2), '', (rc.lag(q.f, R, C) / (2 * Math.PI * q.f) * 1e6).toFixed(1)]);
 export const lessons = (open) => [open, { id: 'a4-r1', title: 'Part I: Low-pass filter', pages: [[
   ['p', 'Until now voltages stood still. Here they swing. A resistor and a capacitor let slow signals through and hold fast ones back: a filter that keeps the bass and drops the treble.'],
-  ['fig', { ...circ, cap: '**Manual Fig. 1.** The low-pass filter. $V_{out}$ is the voltage across the capacitor.' }],
+  ['fig', { ...rcFig, cap: '**Manual Fig. 1.** The low-pass filter. $V_{out}$ is the voltage across the capacitor.' }],
   ['eq', '|V_{out}| = \\frac{1}{\\sqrt{1 + (\\omega RC)^{2}}}\\,|V_{in}|', '(1)', '$V_{in}(t) = \\frac{1}{2} V_{pp}\\sin(2\\pi f t)$, with $\\omega = 2\\pi f$ in rad/s'],
   ['eq', '\\phi = \\arctan(\\omega RC), \\qquad \\phi = \\omega\\,\\Delta t', '(2)', 'how far the output lags behind the input'],
   ['eq2', ['\\omega_c = \\frac{1}{RC}'], ['f_c = \\frac{1}{2\\pi RC}'], 'the cut-off: the output is down to 71% and lags by 45°'],
@@ -57,4 +60,4 @@ export const lessons = (open) => [open, { id: 'a4-r1', title: 'Part I: Low-pass 
   ['h', 'Why collapse the data?'],
   ['p', 'Frequency, resistance and capacitance only ever act together, as ωRC. Plot against that one number and every RC filter ever built lies on the same curve. Fluid mechanics and heat transfer use the same trick, with the Reynolds and Biot numbers.'],
 ]] }];
-void GREEN; void RED;
+
