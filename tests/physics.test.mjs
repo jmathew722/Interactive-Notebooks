@@ -1,0 +1,14 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as P from '../src/books/physics.js';
+const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+const near = (a, b, tol, m) => assert.ok(Math.abs(a - b) <= tol, `${m ?? ''} ${a} vs ${b}`);
+test('track without friction keeps its energy and returns to its height', () => { const t = new P.Track({ x: -1.6 }); const E = sum(t.stores); let top = 0; for (let i = 0; i < 60 * 60; i++) { t.step(1 / 60); near(sum(t.stores), E, E * 0.002); if (i > 30) top = Math.max(top, t.h); } near(top, 0.45 * 2.56, 0.01); });
+test('track with friction: total constant, ends at rest with all of it thermal bar the little height left', () => { const t = new P.Track({ x: -1.6, mu: 0.08 }); const E = sum(t.stores); for (let i = 0; i < 60 * 90; i++) { t.step(1 / 60); near(sum(t.stores), E, E * 0.005); } assert.equal(t.v, 0); assert.ok(t.heat > E * 0.98); });
+test('launcher: energy is conserved from spring to sand', () => { const L = new P.Launcher(); L.set(0.1); const E = sum(L.stores); near(L.stores.elastic, 1, 1e-9); L.release(); for (let i = 0; i < 400; i++) { L.step(1 / 100); near(sum(L.stores), E, E * 0.004, L.phase); } assert.equal(L.phase, 'done'); near(L.peak, (L.launch * Math.sin(L.th)) ** 2 / (2 * P.G), 0.01); });
+test('bouncer: rebounds match the chosen ratio and energy is accounted for', () => { for (const e of [0.55, 0.8, 0.9]) { const b = new P.Bouncer({ bounce: e }); b.drop(1.5); const E = sum(b.stores); while (b.tops.length < 1) { b.step(1 / 240); near(sum(b.stores), E, E * 0.012); } near(Math.sqrt(b.tops[0] / 1.5), e, 0.03); } });
+test('kettle: about 152 s to boil one litre at 2.2 kW', () => { const h = new P.Heating(); h.on = true; let t = 0; while (h.on) { h.step(0.5); t += 0.5; } near(t, 4184 * 80 / 2200, 6); near(h.used, h.stores.water + h.lost, 1200); });
+test('house loss falls with insulation', () => { const h = new P.Heating(); near(h.houseLoss, 3900, 1e-9); h.insulated = true; near(h.houseLoss, 1350, 1e-9); });
+test('power, efficiency', () => { near(P.lift(2, 1, 2).P, 9.80665, 1e-9); near(P.heatRate(10500), 0.325, 0.001); });
+test('venturi: continuity and Bernoulli', () => { const v = P.venturi({ Q: 1e-3, D1: 0.05, D2: 0.025 }); near(v.v2 / v.v1, 4, 1e-9); near(v.dp, v.q2 - v.q1, 1e-9); near(v.dh * P.G * P.WATER.rho, v.dp, 1e-6); });
+test('Blasius profile reaches 99% near eta = 4.9', () => { near(P.profile(4.91), 0.99, 0.002); near(P.profile(8), 1, 1e-4); near(P.blasius(0.5, 0.1) * 1000, 11.3, 0.1); });
+test('pipe regimes and shedding', () => { assert.equal(P.regime(2000), 'laminar'); assert.equal(P.regime(2500), 'transitional'); assert.equal(P.regime(5000), 'turbulent'); near(P.shedding(1, 0.05), 4, 1e-9); });
