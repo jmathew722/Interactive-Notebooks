@@ -19,7 +19,8 @@ Each notebook is also a single `.html` file in its folder that works offline onc
 | Folder | Holds |
 |---|---|
 | `outputs/examples/` | The four finished example notebooks, one folder each |
-| `index.html`, `sw.js`, `assets/` | The website's start page, its offline copy and its pictures |
+| `examples/`, `ame-20216-lab-1/` | The two pages the start page links to. The AME 20216 lab notebook is coming |
+| `index.html`, `sw.js`, `assets/` | The website's start page, its offline copy, styles and pictures |
 | `src/books/` | The lessons and the physics |
 | `src/engine/` | The shared engine that draws and runs every book |
 | `tests/` | Physics tests, scripted play and screenshot tools |

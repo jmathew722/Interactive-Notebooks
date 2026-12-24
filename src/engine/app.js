@@ -45,7 +45,7 @@ export async function openNotebook(B) {
   const bSound = btn('Sound', I.mute, () => { setSound(!soundOn()); bSound.icon(soundOn() ? I.sound : I.mute); bSound.setAttribute('aria-pressed', soundOn()); sfx.tick(); }, 'opt'), bNight = btn('Evening light', I.night, () => { mem.night = !mem.night; save(); light(); }, 'opt');
   const toast = el('div', { className: 'toast' }); toast.setAttribute('role', 'status'); const panel = el('aside', { className: 'panel' }); panel.setAttribute('aria-label', 'Text view');
   document.body.append(panel, toast, el('nav', { className: 'bar' }, bMenu, bPrev, bPlay, say, dots, bNext, el('span', { className: 'sep' }), bView, bText, bSound, bNight));
-  if (location.hostname.endsWith('.github.io')) document.body.append(el('a', { className: 'shelf', href: '../../../' }, 'All notebooks')); // only on the website
+  if (location.hostname.endsWith('.github.io')) document.body.append(el('a', { className: 'shelf', href: '../../../examples/' }, 'Examples')); // only on the website
   let tt; const flash = (m) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 3200); };
   function light() { const n = !!mem.night; document.documentElement.classList.toggle('night', n); hemi.intensity = n ? 0.6 : 1.35; hemi.color.set(n ? '#9fb0dc' : '#f6f8ff'); sun.intensity = n ? 0.45 : 1.62; fill.intensity = n ? 0.7 : 0.75; fill.color.set(n ? '#ffd9a8' : '#ffffff'); lamp.intensity = n ? 62 : 0; scene.background = new THREE.Color(n ? '#1b1a20' : '#cfc2ab'); scene.fog = new THREE.Fog(scene.background, 42, 78); bNight.setAttribute('aria-pressed', n); }
   light();

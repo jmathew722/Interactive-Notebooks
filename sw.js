@@ -1,6 +1,6 @@
 // Keeps a copy of the site for use without a connection. The network always wins when there is one.
 const CACHE = 'notebooks';
-const FILES = ['./', 'manifest.webmanifest', 'assets/source-serif-4-latin-opsz-normal.woff2', 'assets/source-serif-4-latin-opsz-italic.woff2', 'assets/icon-192.png',
+const FILES = ['./', 'examples/', 'ame-20216-lab-1/', 'assets/site.css', 'manifest.webmanifest', 'assets/source-serif-4-latin-opsz-normal.woff2', 'assets/source-serif-4-latin-opsz-italic.woff2', 'assets/icon-192.png',
   'assets/kinematics.jpg', 'assets/dynamics.jpg', 'assets/fluids.jpg', 'assets/energy.jpg',
   'outputs/examples/01-kinematics/how-things-move.html', 'outputs/examples/02-dynamics/why-things-move.html',
   'outputs/examples/03-fluids/how-water-moves.html', 'outputs/examples/04-energy/where-the-joules-go.html'];
