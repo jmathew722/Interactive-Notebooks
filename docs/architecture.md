@@ -24,4 +24,4 @@ one file under 1 MB that loads nothing from the network.
 | `src/engine/lab.js` | Shared lab kit: arrows, rulers, live graphs, carts, buttons, flags |
 | `src/books/physics.js`, `motion.js` | All the numbers. No drawing code, so they are tested alone |
 | `src/books/energy.js`, `kinematics.js`, `dynamics.js`, `fluids.js` | The notebooks. `still.js` holds four of the fluids lessons |
-| `build.mjs`, `release.mjs` | Build to `dist/`, then copy to the named folders in `outputs/` |
+| `build.mjs`, `release.mjs` | Build to `dist/`, then copy to the named folders in `outputs/examples/` |

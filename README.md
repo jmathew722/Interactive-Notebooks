@@ -5,10 +5,10 @@ has a guided tour, a prediction, a challenge and working physics. Each book ends
 
 | Notebook | Topic | Lessons |
 |---|---|---|
-| [How Things Move](outputs/01-kinematics/) | Kinematics | 7 |
-| [Why Things Move](outputs/02-dynamics/) | Dynamics | 7 |
-| [How Water Moves](outputs/03-fluids/) | Fluids | 8 |
-| [Where the Joules Go](outputs/04-energy/) | Energy | 7 |
+| [How Things Move](outputs/examples/01-kinematics/) | Kinematics | 7 |
+| [Why Things Move](outputs/examples/02-dynamics/) | Dynamics | 7 |
+| [How Water Moves](outputs/examples/03-fluids/) | Fluids | 8 |
+| [Where the Joules Go](outputs/examples/04-energy/) | Energy | 7 |
 
 To read one, open its folder, download the `.html` file and open it in a browser. GitHub shows the code of an HTML file, not the page.
 
@@ -16,7 +16,7 @@ To read one, open its folder, download the `.html` file and open it in a browser
 
 | Folder | Holds |
 |---|---|
-| `outputs/` | The finished notebooks, one folder each |
+| `outputs/examples/` | The four finished example notebooks, one folder each |
 | `src/books/` | The lessons and the physics |
 | `src/engine/` | The shared engine that draws and runs every book |
 | `tests/` | Physics tests, scripted play and screenshot tools |
@@ -28,7 +28,7 @@ To read one, open its folder, download the `.html` file and open it in a browser
     npm test             # physics tests
     npm run build        # writes dist/
     npm run check        # plays every lesson in Chrome
-    npm run release      # builds, then updates outputs/
+    npm run release      # builds, then updates outputs/examples/
 
 `npm run check` expects Chrome at `/usr/bin/google-chrome`. To use another path, change `executablePath` in `tests/interact.mjs`.
 
